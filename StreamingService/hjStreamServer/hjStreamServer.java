@@ -7,7 +7,6 @@
 
 import java.io.*;
 import java.net.*;
-import SecureTransmission.*;
 
 class hjStreamServer {
 
@@ -29,8 +28,7 @@ class hjStreamServer {
 		DataInputStream g = new DataInputStream( new FileInputStream(args[0]) );
 		byte[] buff = new byte[65000];
 		DatagramSocket s = new DatagramSocket();
-		InetSocketAddress addr =
-		    new InetSocketAddress(args[1],Integer.parseInt(args[2]));
+		InetSocketAddress addr = new InetSocketAddress(args[1],Integer.parseInt(args[2]));
 		DatagramPacket p=new DatagramPacket(buff,buff.length,addr);
 		long t0 = System.nanoTime(); // tempo de referencia
 		long q0 = 0;
@@ -41,12 +39,21 @@ class hjStreamServer {
 			if ( count == 0 ) q0 = time; // tempo de referencia no stream
 			count += 1;
 			g.readFully(buff, 0, size );
-			p.setData(buff, 0, size );
+
+			System.out.println(" before secure");
+
+			System.out.println("count = " + count);
+
+			p.setData(secureTransmissionClass.encrypt(buff), 0, size ); // mine
+
+			System.out.println(" after secure");
+
 			p.setSocketAddress( addr );
 			long t = System.nanoTime();
 			Thread.sleep( Math.max(0, ((time-q0)-(t-t0))/1000000) );
 			s.send( p );
 			//System.out.print( "." );
+
 		}
 
 		System.out.println("\nEND ! packets with frames sent: "+count);

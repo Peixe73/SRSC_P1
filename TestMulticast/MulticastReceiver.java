@@ -28,8 +28,9 @@ public class MulticastReceiver {
     do {
 
         p.setLength(65536); // resize with max size
-	rs.receive(p) ;
-        recvmsg =  new String( p.getData(), 0, p.getLength() ) ;
+	    rs.receive(p) ;
+        byte[] decryptedP = secureTransmissionClass.decrypt(p.getData());
+        recvmsg =  new String( decryptedP, 0, p.getLength() ) ; //p.getData()
         
 	System.out.println("Msg recebida: "+ recvmsg  ) ;
     } while(!recvmsg.equals("fim!")) ;

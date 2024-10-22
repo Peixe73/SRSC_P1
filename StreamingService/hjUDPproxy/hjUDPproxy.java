@@ -14,6 +14,7 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+
 class hjUDPproxy {
     public static void main(String[] args) throws Exception {
 if (args.length != 2)
@@ -54,11 +55,21 @@ if (args.length != 2)
         byte[] buffer = new byte[4 * 1024];
         while (true) {
 
-            DatagramPacket inPacket = new DatagramPacket(buffer, buffer.length);
+            DatagramPacket inCryptedPacket = new DatagramPacket(buffer, buffer.length); //meu
 	    // If listen a remote unicast server
 	    // uncomment the following line
 
-	    inSocket.receive(inPacket);  // if remote is unicast
+	    inSocket.receive(inCryptedPacket);  // if remote is unicast //meu
+
+            byte[] decryptedBuff = secureTransmissionClass.decrypt(buffer); //meu
+
+            DatagramPacket inPacket = new DatagramPacket(decryptedBuff, decryptedBuff.length); //meu
+
+            /* stor
+             DatagramPacket inPacket = new DatagramPacket(buffer, buffer.length); //meu
+
+	    inSocket.receive(inPacket);  // if remote is unicast //meu
+             */
 
 	    // If listen a remote multcast server
 	    // uncomment the following line
