@@ -1,3 +1,4 @@
+package secureTrans;
 
 
 
@@ -13,18 +14,18 @@
 
 import java.io.*;
 import java.util.*;
-import java.security.*;
+import java.security.spec.AlgorithmParameterSpec;
 import javax.crypto.*;
 import javax.crypto.spec.*;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 
 public class secureTransmissionClass {
-    private static Map<String, String> configMap = getConfig();
+    private Map<String, String> configMap = getConfig();
     private static final secureTransmissionClass instance = new secureTransmissionClass();
     private static String digits = "0123456789abcdef";
     private static SecretKeySpec key = null;
-    private GCMParameterSpec params = getGCMParams();
+    private AlgorithmParameterSpec params = getParams();
 
     private secureTransmissionClass(){
     }
@@ -98,21 +99,41 @@ public byte[] decrypt(byte[] msg ) throws Exception {
     for(int i= 0; i < output.length; i++)
         System.out.print(" output:" + output[i]);
 
+    String outputString = new String(output, StandardCharsets.UTF_8);
+    System.out.println("\noutputString = " + outputString);
+
     return output;
 
 }
 
-private Object getParams(){
+private AlgorithmParameterSpec getParams(){
     String[] cipherConf = configMap.get("CONFIDENTIALITY").split("/");
     String paramType = cipherConf[1];
 
+    AlgorithmParameterSpec params = null;
+
     switch (paramType) {
         case "GCM":
-            this.params = getGCMParams();
+            params = getGCMParams();
             break;
     
-        case "IV":
-            //this.params = buildIVParams(configMap);
+        case "OFB":
+            params = getOFBParams();
+            break;
+
+        case "CTR":
+            params = getCTRParams();
+            break;
+
+        case "CBC":
+            params = getCBCParams();
+            break;
+
+        case "CFB":
+            params = getCFBarams();
+
+		case "ECB":
+            params = getECBarams();
             break;
 
         default:
@@ -120,10 +141,39 @@ private Object getParams(){
             break;
     }
 
-    return null;
+    return params;
 }
 
-private static IvParameterSpec buildIVParams (Map<String, String> configMap){
+private AlgorithmParameterSpec getECBarams() {
+	// TODO Auto-generated method stub
+	throw new UnsupportedOperationException("Unimplemented method 'getEFBarams'");
+}
+
+private AlgorithmParameterSpec getCFBarams() {
+	// TODO Auto-generated method stub
+	throw new UnsupportedOperationException("Unimplemented method 'getCFBarams'");
+}
+
+private AlgorithmParameterSpec getCBCParams() {
+	// TODO Auto-generated method stub
+	throw new UnsupportedOperationException("Unimplemented method 'getCBCParams'");
+}
+
+private AlgorithmParameterSpec getCTRParams() {
+	// TODO Auto-generated method stub
+	throw new UnsupportedOperationException("Unimplemented method 'getCTRParams'");
+}
+
+private AlgorithmParameterSpec getOFBParams() {
+	// TODO Auto-generated method stub
+	throw new UnsupportedOperationException("Unimplemented method 'getOFBParams'");
+}
+
+public AlgorithmParameterSpec getParam() {
+	return params;
+}
+
+private static IvParameterSpec getIVParams (){
     /*String ivFromMap = configMap.get("IV");
 
     byte[] iv = ivFromMap.getBytes();
@@ -135,19 +185,10 @@ private static IvParameterSpec buildIVParams (Map<String, String> configMap){
     return dps;
 }
 
-private static GCMParameterSpec getGCMParams(){
-    String rawIV = "6bf43eae7dc4b60fb73da9d5";
+private GCMParameterSpec getGCMParams(){
+    String rawIV = configMap.get("IV");
 
     System.out.println("\n raw iv " + rawIV);
-
-    /* 
-    byte[] iv1 = rawIV.getBytes(StandardCharsets.UTF_8);
-    byte[] iv2 = rawIV.getBytes(StandardCharsets.UTF_8);
-    byte[] iv3 = rawIV.getBytes(StandardCharsets.UTF_8);
-
-    for(int i = 0; i < iv1.length; i++){
-        System.out.println("iv1 = " + iv1[i] + "  iv2 = " + iv2[i] + " iv3 = " + iv3[i]);
-    }*/
 
     byte[] iv = hexStringToByteArray(rawIV);
 
@@ -156,6 +197,7 @@ private static GCMParameterSpec getGCMParams(){
     GCMParameterSpec gcmParameterSpec = new GCMParameterSpec(128, iv);
     return gcmParameterSpec;
 }
+
 
 private byte[] buildIV (Map<String, String> configMap){
     /*int ivSize = Integer.parseInt(configMap.get("IV Size"));
@@ -212,11 +254,11 @@ private static SecretKeySpec getKey(Map<String, String> configMap, String alg){
 }
 
 
-private static Map<String, String> getConfig() {
+public Map<String, String> getConfig() {
         //neste metodo tenho de gerar a chave, e guarda-la no ficheiro
 
         Map<String, String> config = new HashMap<>();
-        File configFile = new File("cryptoConfig.txt");
+        File configFile = new File("secureTrans/cryptoConfig.txt");
         try {
             Scanner scanner = new Scanner(configFile);
             while (scanner.hasNextLine()) {
@@ -229,6 +271,7 @@ private static Map<String, String> getConfig() {
         } catch (FileNotFoundException e) {
             e.printStackTrace();
         }
+		System.out.println("Config = " + config);
         return config;
 }
 
@@ -257,4 +300,3 @@ private static Map<String, String> getConfig() {
         return byteArray;
     }
 }
-

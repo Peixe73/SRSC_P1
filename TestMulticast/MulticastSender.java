@@ -2,6 +2,8 @@ import java.net.*;
 import java.io.*;
 import java.util.*;
 
+import secureTrans.secureTransmissionClass;
+
 
 
 public class MulticastSender {
@@ -23,16 +25,25 @@ public class MulticastSender {
 	System.exit(0) ;
     }
 
-    MulticastSocket ms = new MulticastSocket() ;
-    secureTransmissionClass sct = secureTransmissionClass.getInstance();
+	secureTransmissionClass sct = secureTransmissionClass.getInstance();
+	Map<String, String> configMap = sct.getConfig();
+	System.out.println(configMap);
+    DSTPMulticastSocket ms = new DSTPMulticastSocket(false, port, group, configMap.get("CONFIDENTIALITY"),
+	 configMap.get("MAC"), configMap.get("SYMMETRIC_KEY"), configMap.get("MACKEY"), sct.getParam());
+
     do {
         String msgsecret="topcsecret message, sent on: ";
         String msgdate = new Date().toString();
         msg=msgsecret+msgdate;
 
-        byte[] encryptedMsg = sct.encrypt(msg.getBytes());
+        //byte[] encryptedMsg = sct.encrypt(msg.getBytes());
+		byte[] msgBytes = msg.getBytes();
+		System.out.println("msgBytes = " + Arrays.toString(msgBytes));
+		ms.sendMulticastSecure(msgBytes, port);
 
-    ms.send( new DatagramPacket( encryptedMsg, encryptedMsg.length, group, port ) ) ;    
+		//byte[] msgReceived = ms.receiveMulticastSecure();
+		//System.out.println("msg Received = " + msgReceived);
+    //ms.send( new DatagramPacket( encryptedMsg, encryptedMsg.length, group, port ) ) ;    
 	//ms.send( new DatagramPacket( msg.getBytes(), msg.getBytes().length, group, port ) ) ;
 
 	--more;    // Tirar o comentario se quizer mandar apenas "more" numero de vezes
@@ -44,9 +55,9 @@ public class MulticastSender {
 
     } while( more >0 ) ;
     msg="fim!";
-    ms.send( new DatagramPacket( msg.getBytes(), msg.getBytes().length, group, port ) ) ;
-    ms.close();
-	    
+    //ms.send( new DatagramPacket( msg.getBytes(), msg.getBytes().length, group, port ) ) ;
+	ms.sendMulticastSecure(msg.getBytes(), port);
+    ms.close(); 
     }
 }
 
