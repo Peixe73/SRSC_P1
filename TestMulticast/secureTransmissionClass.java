@@ -24,7 +24,7 @@ public class secureTransmissionClass {
     private static final secureTransmissionClass instance = new secureTransmissionClass();
     private static String digits = "0123456789abcdef";
     private static SecretKeySpec key = null;
-    private Object params = getParams();
+    private GCMParameterSpec params = getGCMParams();
 
     private secureTransmissionClass(){
     }
@@ -51,13 +51,11 @@ public class secureTransmissionClass {
 
         //IvParameterSpec dps = buildIVParams(configMap);
 
-        GCMParameterSpec params = (GCMParameterSpec) this.params;
-
         // Initialize the cryptosuite parameterization
         Cipher c = Cipher.getInstance(cipherConf);
 
         System.out.println("\nEncrypt...: msg.len = " + msg.length);
-        c.init(Cipher.ENCRYPT_MODE, key, params);
+        c.init(Cipher.ENCRYPT_MODE, key, this.params);
 
         // input plaintext
         ciphertext = c.doFinal(msg);  // out ciphertext
@@ -67,7 +65,7 @@ public class secureTransmissionClass {
 
         //System.out.println("Ciphertext in Hexadecimal:\n" +new String(toHex(ciphertext)));
 
-        decrypt(msg);
+        decrypt(ciphertext);
 
     } catch (Exception e) {
         e.printStackTrace();
@@ -91,10 +89,10 @@ public byte[] decrypt(byte[] msg ) throws Exception {
     SecretKeySpec key = getKey(configMap, alg);
 
     //IvParameterSpec params = buildIVParams(configMap);
-    GCMParameterSpec params = (GCMParameterSpec) this.params;
+    //GCMParameterSpec params = ;
 
     System.out.println("\nDecrypt....: ");
-    c.init(Cipher.DECRYPT_MODE, key, params);
+    c.init(Cipher.DECRYPT_MODE, key, this.params);
 
     byte output[] = c.doFinal(msg);
     for(int i= 0; i < output.length; i++)
@@ -114,7 +112,7 @@ private Object getParams(){
             break;
     
         case "IV":
-            this.params = buildIVParams(configMap);
+            //this.params = buildIVParams(configMap);
             break;
 
         default:
