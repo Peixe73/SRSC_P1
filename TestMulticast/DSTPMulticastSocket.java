@@ -4,6 +4,7 @@ import javax.crypto.spec.SecretKeySpec;
 import java.net.*;
 import java.util.Arrays;
 import java.security.spec.AlgorithmParameterSpec;
+import java.util.Map;
 
 public class DSTPMulticastSocket extends DSTPSocket {
 
@@ -11,8 +12,8 @@ public class DSTPMulticastSocket extends DSTPSocket {
     private InetAddress groupAddress;
 
     // Constructor for Multicast with specific port and multicast address
-    public DSTPMulticastSocket(boolean isReceiver,int port, InetAddress multicastGroup, String encryptionAlgorithm, String macAlgorithm, String encKey, String macKey, AlgorithmParameterSpec param) throws Exception {
-        super(port, encryptionAlgorithm, macAlgorithm, encKey, macKey, param);
+    public DSTPMulticastSocket(boolean isReceiver,int port, InetAddress multicastGroup, Map<String, String> configMap) throws Exception {
+        super(port, configMap);
 		//multicastSocket = new MulticastSocket(null);
 		//port = multicastSocket.getLocalPort();
 		//System.out.println("Port = " + port);

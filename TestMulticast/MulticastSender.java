@@ -27,9 +27,7 @@ public class MulticastSender {
 
 	secureTransmissionClass sct = secureTransmissionClass.getInstance();
 	Map<String, String> configMap = sct.getConfig();
-	System.out.println(configMap);
-    DSTPMulticastSocket ms = new DSTPMulticastSocket(false, port, group, configMap.get("CONFIDENTIALITY"),
-	 configMap.get("MAC"), configMap.get("SYMMETRIC_KEY"), configMap.get("MACKEY"), sct.getParam());
+    DSTPMulticastSocket ms = new DSTPMulticastSocket(false, port, group, configMap);
 
     do {
         String msgsecret="topcsecret message, sent on: ";

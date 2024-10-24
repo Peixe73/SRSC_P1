@@ -23,9 +23,9 @@ import java.nio.charset.StandardCharsets;
 public class secureTransmissionClass {
     private Map<String, String> configMap = getConfig();
     private static final secureTransmissionClass instance = new secureTransmissionClass();
-    private static String digits = "0123456789abcdef";
-    private static SecretKeySpec key = null;
-    private AlgorithmParameterSpec params = getParams();
+    //private static String digits = "0123456789abcdef";
+    //private static SecretKeySpec key = null;
+    //private AlgorithmParameterSpec params = getParams();
 
     private secureTransmissionClass(){
     }
@@ -34,6 +34,7 @@ public class secureTransmissionClass {
         return instance;
     }
 
+	/*
     public byte[] encrypt(byte[] msg) throws Exception {
         byte[] ciphertext = null;
 
@@ -177,7 +178,7 @@ private static IvParameterSpec getIVParams (){
     /*String ivFromMap = configMap.get("IV");
 
     byte[] iv = ivFromMap.getBytes();
-    System.out.println("IV from map -> " + ivFromMap + "\nIV -> " + iv);*/
+    System.out.println("IV from map -> " + ivFromMap + "\nIV -> " + iv);
 
     byte[] iv = {0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f };
     IvParameterSpec dps = new IvParameterSpec(iv);
@@ -214,7 +215,7 @@ private byte[] buildIV (Map<String, String> configMap){
 
     for (int i = 0; i < ivSize; i++){
        // iv[i] = (byte) ivBytes[i];
-    }*/
+    }
 
     return null;
 }
@@ -252,7 +253,7 @@ private static SecretKeySpec getKey(Map<String, String> configMap, String alg){
     }
     return key;
 }
-
+*/
 
 public Map<String, String> getConfig() {
         //neste metodo tenho de gerar a chave, e guarda-la no ficheiro
@@ -274,6 +275,7 @@ public Map<String, String> getConfig() {
 		System.out.println("Config = " + config);
         return config;
 }
+/* 
 
     private static String toHex(byte[] data, int length)
     {
@@ -299,4 +301,5 @@ public Map<String, String> getConfig() {
         }
         return byteArray;
     }
+		*/
 }

@@ -25,8 +25,7 @@ public class MulticastReceiver {
 	secureTransmissionClass sct = secureTransmissionClass.getInstance();
 	Map<String, String> configMap = sct.getConfig();
 	//TODO: Talvez tenho que mudar o grupo para estar no metodo joinGroup e isso, porque agr está estático à nascença
-	DSTPMulticastSocket rs = new DSTPMulticastSocket(true, port, group, configMap.get("CONFIDENTIALITY"),
-	configMap.get("MAC"), configMap.get("SYMMETRIC_KEY"), configMap.get("MACKEY"), sct.getParam());
+	DSTPMulticastSocket rs = new DSTPMulticastSocket(true, port, group, configMap);
 
     rs.joinGroup();
 
