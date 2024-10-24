@@ -1,6 +1,7 @@
+package secureTrans;
 import javax.crypto.Cipher;
 import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
+
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
@@ -9,7 +10,12 @@ import java.security.InvalidAlgorithmParameterException;
 import java.security.InvalidKeyException;
 import java.security.spec.AlgorithmParameterSpec;
 import java.util.Map;
+import java.util.HashMap;
+import java.util.Scanner;
+import java.io.File;
 import javax.crypto.spec.*;
+import java.io.FileNotFoundException;
+import java.net.SocketAddress;
 
 public class DSTPSocket extends DatagramSocket {
 	private Map<String, String> configMap;
@@ -20,18 +26,41 @@ public class DSTPSocket extends DatagramSocket {
 	private int sequenceNumber = 0; // Used to track message sequence
 
 	// Constructor to initialize DSTPSocket and cryptographic parameters
-	public DSTPSocket(int port, Map<String, String> configMap) throws Exception {
+	public DSTPSocket() throws Exception {
 		// super(port);
+		System.out.println("start DSTP socket");
+		this.configMap = getConfig();
 		String encKey = configMap.get("SYMMETRIC_KEY");
 		String encryptionAlgorithm = configMap.get("CONFIDENTIALITY");
 		String macAlgorithm = configMap.get("MAC");
 		String macKey = configMap.get("MACKEY");
-		this.configMap = configMap;
+		System.out.println("start specs");
 		this.encryptionKey = new SecretKeySpec(hexStringToByteArray(encKey), encryptionAlgorithm.split("/")[0]);
 		this.hmacKey = new SecretKeySpec(hexStringToByteArray(macKey), macAlgorithm);
 		this.cipher = Cipher.getInstance(encryptionAlgorithm);
 		this.mac = Mac.getInstance(macAlgorithm);
 		this.mac.init(hmacKey);
+
+		System.out.println("end dstp socket");
+	}
+
+	public DSTPSocket(SocketAddress inAdr) throws Exception {
+		super(inAdr);
+
+		System.out.println("start DSTP socket");
+		this.configMap = getConfig();
+		String encKey = configMap.get("SYMMETRIC_KEY");
+		String encryptionAlgorithm = configMap.get("CONFIDENTIALITY");
+		String macAlgorithm = configMap.get("MAC");
+		String macKey = configMap.get("MACKEY");
+		System.out.println("start specs");
+		this.encryptionKey = new SecretKeySpec(hexStringToByteArray(encKey), encryptionAlgorithm.split("/")[0]);
+		this.hmacKey = new SecretKeySpec(hexStringToByteArray(macKey), macAlgorithm);
+		this.cipher = Cipher.getInstance(encryptionAlgorithm);
+		this.mac = Mac.getInstance(macAlgorithm);
+		this.mac.init(hmacKey);
+
+		System.out.println("end dstp socket");
 	}
 
 	// Secure send method
@@ -59,7 +88,7 @@ public class DSTPSocket extends DatagramSocket {
 		// Send the packet
 		DatagramPacket datagramPacket = new DatagramPacket(packet, packet.length, address, port);
 		super.send(datagramPacket);
-		System.out.println("Sent: " + new String(datagramPacket.getData()));
+		//System.out.println("Sent: " + new String(datagramPacket.getData()));
 	}
 
 	// Secure receive method
@@ -226,4 +255,25 @@ public class DSTPSocket extends DatagramSocket {
 		GCMParameterSpec gcmParameterSpec = new GCMParameterSpec(128, iv);
 		return gcmParameterSpec;
 	}
+
+	    private Map<String, String> getConfig() {
+        //neste metodo tenho de gerar a chave, e guarda-la no ficheiro
+
+        Map<String, String> config = new HashMap<>();
+        File configFile = new File("secureTrans/cryptoConfig.txt");
+        try {
+            Scanner scanner = new Scanner(configFile);
+            while (scanner.hasNextLine()) {
+                String line = scanner.nextLine();
+                String[] parts = line.split(":");
+                config.put(parts[0].trim(), parts[1].trim());
+            }
+            scanner.close();
+
+        } catch (FileNotFoundException e) {
+            e.printStackTrace();
+        }
+		System.out.println("Config = " + config);
+        return config;
+}
 }

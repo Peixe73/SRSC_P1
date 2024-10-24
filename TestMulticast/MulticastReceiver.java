@@ -2,7 +2,7 @@ import java.net.*;
 import java.io.*;
 import java.util.*;
 
-import secureTrans.secureTransmissionClass;
+import secureTrans.DSTPMulticastSocket;
 
 public class MulticastReceiver {
 
@@ -22,10 +22,8 @@ public class MulticastReceiver {
     }
 
     //MulticastSocket rs = new MulticastSocket(port) ;
-	secureTransmissionClass sct = secureTransmissionClass.getInstance();
-	Map<String, String> configMap = sct.getConfig();
 	//TODO: Talvez tenho que mudar o grupo para estar no metodo joinGroup e isso, porque agr está estático à nascença
-	DSTPMulticastSocket rs = new DSTPMulticastSocket(true, port, group, configMap);
+	DSTPMulticastSocket rs = new DSTPMulticastSocket(true, port, group);
 
     rs.joinGroup();
 

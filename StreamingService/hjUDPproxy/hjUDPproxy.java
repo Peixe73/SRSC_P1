@@ -14,6 +14,8 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import secureTrans.DSTPSocket;
+
 
 class hjUDPproxy {
     public static void main(String[] args) throws Exception {
@@ -30,7 +32,6 @@ if (args.length != 2)
 	
 	String remote=args[0]; // receive mediastream from this rmote endpoint
 	String destinations=args[1]; //resend mediastream to this destination endpoint	
-	    
 
         SocketAddress inSocketAddress = parseSocketAddress(remote);
         Set<SocketAddress> outSocketAddressSet = Arrays.stream(destinations.split(",")).map(s -> parseSocketAddress(s)).collect(Collectors.toSet());
@@ -41,7 +42,8 @@ if (args.length != 2)
         // If listen a remote unicast server try the remote config
         // uncomment the following line
 	
-	DatagramSocket inSocket = new DatagramSocket(inSocketAddress); 
+	//DatagramSocket inSocket = new DatagramSocket(inSocketAddress); 
+        DSTPSocket inSocket = new DSTPSocket(inSocketAddress);
 
 	// If listen a remote multicast server using IP Multicasting
         // addressing (remember IP Multicast Range) and port 
@@ -55,17 +57,16 @@ if (args.length != 2)
         byte[] buffer = new byte[4 * 1024];
         while (true) {
 
-            DatagramPacket inCryptedPacket = new DatagramPacket(buffer, buffer.length); //meu
+            DatagramPacket inPacket = new DatagramPacket(buffer, buffer.length); //meu
 	    // If listen a remote unicast server
 	    // uncomment the following line
 
-	    inSocket.receive(inCryptedPacket);  // if remote is unicast //meu
+                System.out.println(" befre receiver");
 
-            secureTransmissionClass sct = secureTransmissionClass.getInstance();
+	    buffer = inSocket.receiveSecure(inPacket);  // if remote is unicast //meu //meu
 
-            byte[] decryptedBuff = sct.decrypt(buffer); //meu
 
-            DatagramPacket inPacket = new DatagramPacket(decryptedBuff, decryptedBuff.length); //meu
+            System.out.println(" buffer.len = " + buffer.length);
 
             /* stor
              DatagramPacket inPacket = new DatagramPacket(buffer, buffer.length); //meu

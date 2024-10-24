@@ -2,7 +2,7 @@ import java.net.*;
 import java.io.*;
 import java.util.*;
 
-import secureTrans.secureTransmissionClass;
+import secureTrans.DSTPMulticastSocket;
 
 
 
@@ -25,9 +25,7 @@ public class MulticastSender {
 	System.exit(0) ;
     }
 
-	secureTransmissionClass sct = secureTransmissionClass.getInstance();
-	Map<String, String> configMap = sct.getConfig();
-    DSTPMulticastSocket ms = new DSTPMulticastSocket(false, port, group, configMap);
+    DSTPMulticastSocket ms = new DSTPMulticastSocket(false, port, group);
 
     do {
         String msgsecret="topcsecret message, sent on: ";

@@ -1,10 +1,7 @@
-import javax.crypto.Cipher;
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
+package secureTrans;
+
 import java.net.*;
-import java.util.Arrays;
-import java.security.spec.AlgorithmParameterSpec;
-import java.util.Map;
+
 
 public class DSTPMulticastSocket extends DSTPSocket {
 
@@ -12,8 +9,8 @@ public class DSTPMulticastSocket extends DSTPSocket {
     private InetAddress groupAddress;
 
     // Constructor for Multicast with specific port and multicast address
-    public DSTPMulticastSocket(boolean isReceiver,int port, InetAddress multicastGroup, Map<String, String> configMap) throws Exception {
-        super(port, configMap);
+    public DSTPMulticastSocket(boolean isReceiver,int port, InetAddress multicastGroup) throws Exception {
+        super();
 		//multicastSocket = new MulticastSocket(null);
 		//port = multicastSocket.getLocalPort();
 		//System.out.println("Port = " + port);
@@ -56,4 +53,5 @@ public class DSTPMulticastSocket extends DSTPSocket {
         // Decrypt and verify the message using the receiveSecure method from DSTPSocket
         //return receiveSecure(packet);
     }
+
 }

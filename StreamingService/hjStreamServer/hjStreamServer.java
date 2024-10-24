@@ -8,6 +8,8 @@
 import java.io.*;
 import java.net.*;
 
+import secureTrans.DSTPSocket;
+
 class hjStreamServer {
 
 	static public void main( String []args ) throws Exception {
@@ -27,34 +29,38 @@ class hjStreamServer {
  		long time;
 		DataInputStream g = new DataInputStream( new FileInputStream(args[0]) );
 		byte[] buff = new byte[65000];
-		DatagramSocket s = new DatagramSocket();
+		//DatagramSocket s = new DatagramSocket();
+		DSTPSocket s = new DSTPSocket();
 		InetSocketAddress addr = new InetSocketAddress(args[1],Integer.parseInt(args[2]));
-		DatagramPacket p=new DatagramPacket(buff,buff.length,addr);
+		//DatagramPacket p=new DatagramPacket(buff,buff.length,addr);
 		long t0 = System.nanoTime(); // tempo de referencia
 		long q0 = 0;
-
-		secureTransmissionClass sct = secureTransmissionClass.getInstance();
 
 		while ( g.available() > 0 ) {
 			size = g.readShort();
 			time = g.readLong();
+
+			System.out.println("start");
 			if ( count == 0 ) q0 = time; // tempo de referencia no stream
 			count += 1;
+
+			System.out.println("before read");
 			g.readFully(buff, 0, size );
 
-			System.out.println(" before secure");
+			System.out.println("after read");
 
-			System.out.println("count = " + count);
+			//p.setData(sct.encrypt(buff), 0, size ); // mine
 
-			p.setData(sct.encrypt(buff), 0, size ); // mine
-
-			System.out.println(" after secure");
-
-			p.setSocketAddress( addr );
+			//p.setSocketAddress( addr );
 			long t = System.nanoTime();
 			Thread.sleep( Math.max(0, ((time-q0)-(t-t0))/1000000) );
-			s.send( p );
+
+			System.out.println("beforeSend");
+
+			s.sendSecure(buff, addr.getAddress(), addr.getPort());
+			//s.send( p );
 			//System.out.print( "." );
+			System.out.println("count = " + count);
 
 		}
 
