@@ -2,6 +2,8 @@ import java.net.*;
 import java.io.*;
 import java.util.*;
 
+
+
 public class MulticastSender {
 
     public static void main(String[] args ) throws Exception {
@@ -22,11 +24,13 @@ public class MulticastSender {
     }
 
     MulticastSocket ms = new MulticastSocket() ;
+    secureTransmissionClass sct = secureTransmissionClass.getInstance();
     do {
         String msgsecret="topcsecret message, sent on: ";
         String msgdate = new Date().toString();
         msg=msgsecret+msgdate;
-        byte[] encryptedMsg = secureTransmissionClass.encrypt(msg.getBytes());
+
+        byte[] encryptedMsg = sct.encrypt(msg.getBytes());
 
     ms.send( new DatagramPacket( encryptedMsg, encryptedMsg.length, group, port ) ) ;    
 	//ms.send( new DatagramPacket( msg.getBytes(), msg.getBytes().length, group, port ) ) ;

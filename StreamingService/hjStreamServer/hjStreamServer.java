@@ -33,6 +33,8 @@ class hjStreamServer {
 		long t0 = System.nanoTime(); // tempo de referencia
 		long q0 = 0;
 
+		secureTransmissionClass sct = secureTransmissionClass.getInstance();
+
 		while ( g.available() > 0 ) {
 			size = g.readShort();
 			time = g.readLong();
@@ -44,7 +46,7 @@ class hjStreamServer {
 
 			System.out.println("count = " + count);
 
-			p.setData(secureTransmissionClass.encrypt(buff), 0, size ); // mine
+			p.setData(sct.encrypt(buff), 0, size ); // mine
 
 			System.out.println(" after secure");
 

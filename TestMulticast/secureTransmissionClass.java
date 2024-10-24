@@ -1,6 +1,7 @@
 
 
 
+
 // Very simple (initial) program to check encryption/decryption with
 // Symmetric Cryptographic Algorithms in Java and different crypto
 // configurations. 
@@ -8,6 +9,8 @@
 // (Java Cryptography Archirecture / JCE Java Cryptographic Extensions).
 // It is just to test and lear to use diffrent crypto parameterzations
 // and some initial considerations on using different parameterizations
+
+
 import java.io.*;
 import java.util.*;
 import java.security.*;
@@ -17,49 +20,54 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 
 public class secureTransmissionClass {
+    private static Map<String, String> configMap = getConfig();
+    private static final secureTransmissionClass instance = new secureTransmissionClass();
     private static String digits = "0123456789abcdef";
-    //private static Cipher c = Cipher.getInstance(cipherConf);
+    private static SecretKeySpec key = null;
+    private Object params = getParams();
 
+    private secureTransmissionClass(){
+    }
 
-    public static byte[] encrypt(byte[] msg) throws Exception {
+    public static secureTransmissionClass getInstance(){
+        return instance;
+    }
+
+    public byte[] encrypt(byte[] msg) throws Exception {
         byte[] ciphertext = null;
 
         try {
             
-        Map<String, String> configMap = getConfig();
+        //Map<String, String> configMap = getConfig();
 
         String cipherConf = configMap.get("CONFIDENTIALITY");
 
         String alg = cipherConf.split("/")[0];
 
-        String symetricKey = configMap.get("SYMMETRIC_KEY");
-        byte[] keyBytes = symetricKey.getBytes(StandardCharsets.UTF_8);
-        SecretKeySpec key = new SecretKeySpec(keyBytes, alg);
+
+        key = getKey(configMap, alg);
 
         System.out.println(" sym key = " + key.toString());
 
-        String iv = configMap.get("IV");
+        //IvParameterSpec dps = buildIVParams(configMap);
 
-        /*byte[] iv =
-                {
-                        0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
-                        0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f
-                }	;
-
-        IvParameterSpec dps= new IvParameterSpec(iv);*/
+        GCMParameterSpec params = (GCMParameterSpec) this.params;
 
         // Initialize the cryptosuite parameterization
         Cipher c = Cipher.getInstance(cipherConf);
 
-
-        System.out.println("Encrypt...: msg.len = " + msg.length);
-        c.init(Cipher.ENCRYPT_MODE, key);
+        System.out.println("\nEncrypt...: msg.len = " + msg.length);
+        c.init(Cipher.ENCRYPT_MODE, key, params);
 
         // input plaintext
         ciphertext = c.doFinal(msg);  // out ciphertext
         
-        //System.out.println("Ciphertext in Base64:\n" +new String(encryptedBase64));
+        for(int i= 0; i < ciphertext.length; i++)
+            System.out.print(" Ciphertext:" + ciphertext[i]);
+
         //System.out.println("Ciphertext in Hexadecimal:\n" +new String(toHex(ciphertext)));
+
+        decrypt(msg);
 
     } catch (Exception e) {
         e.printStackTrace();
@@ -68,7 +76,11 @@ public class secureTransmissionClass {
     return ciphertext;
 }
 
-public static byte[] decrypt(byte[] msg ) throws Exception {
+public byte[] decrypt(byte[] msg ) throws Exception {
+
+    for(int i= 0; i < msg.length; i++)
+        System.out.print(" cipherText:" + msg[i]);
+
     Map<String, String> configMap = getConfig();
 
     String cipherConf = configMap.get("CONFIDENTIALITY");
@@ -76,19 +88,95 @@ public static byte[] decrypt(byte[] msg ) throws Exception {
 
     Cipher c = Cipher.getInstance(cipherConf);
 
-    String symetricKey = configMap.get("SYMMETRIC_KEY");
-    byte[] keyBytes = symetricKey.getBytes(StandardCharsets.UTF_8);
-    SecretKeySpec key = new SecretKeySpec(keyBytes, alg);
+    SecretKeySpec key = getKey(configMap, alg);
 
-    System.out.println("Decrypt....: ");
-    c.init(Cipher.DECRYPT_MODE, key);
+    //IvParameterSpec params = buildIVParams(configMap);
+    GCMParameterSpec params = (GCMParameterSpec) this.params;
+
+    System.out.println("\nDecrypt....: ");
+    c.init(Cipher.DECRYPT_MODE, key, params);
 
     byte output[] = c.doFinal(msg);
-    System.out.println("Initial input plaintext: "
-            +new String (output));
+    for(int i= 0; i < output.length; i++)
+        System.out.print(" output:" + output[i]);
 
     return output;
 
+}
+
+private Object getParams(){
+    String[] cipherConf = configMap.get("CONFIDENTIALITY").split("/");
+    String paramType = cipherConf[1];
+
+    switch (paramType) {
+        case "GCM":
+            this.params = getGCMParams();
+            break;
+    
+        case "IV":
+            this.params = buildIVParams(configMap);
+            break;
+
+        default:
+            System.out.println("FUC");
+            break;
+    }
+
+    return null;
+}
+
+private static IvParameterSpec buildIVParams (Map<String, String> configMap){
+    /*String ivFromMap = configMap.get("IV");
+
+    byte[] iv = ivFromMap.getBytes();
+    System.out.println("IV from map -> " + ivFromMap + "\nIV -> " + iv);*/
+
+    byte[] iv = {0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f };
+    IvParameterSpec dps = new IvParameterSpec(iv);
+
+    return dps;
+}
+
+private static GCMParameterSpec getGCMParams(){
+    String rawIV = "6bf43eae7dc4b60fb73da9d5";
+
+    System.out.println("\n raw iv " + rawIV);
+
+    /* 
+    byte[] iv1 = rawIV.getBytes(StandardCharsets.UTF_8);
+    byte[] iv2 = rawIV.getBytes(StandardCharsets.UTF_8);
+    byte[] iv3 = rawIV.getBytes(StandardCharsets.UTF_8);
+
+    for(int i = 0; i < iv1.length; i++){
+        System.out.println("iv1 = " + iv1[i] + "  iv2 = " + iv2[i] + " iv3 = " + iv3[i]);
+    }*/
+
+    byte[] iv = hexStringToByteArray(rawIV);
+
+    System.out.println("IV bytes = " + iv + " size = " + iv.length);
+
+    GCMParameterSpec gcmParameterSpec = new GCMParameterSpec(128, iv);
+    return gcmParameterSpec;
+}
+
+private byte[] buildIV (Map<String, String> configMap){
+    /*int ivSize = Integer.parseInt(configMap.get("IV Size"));
+
+    System.out.println("ivSize = " + ivSize);
+
+    String ivFromMap = configMap.get("IV");
+    String ivWithoutBrackets = ivFromMap.replace("{", "")
+    .replace("}", "");
+
+    String[] ivBytes = ivWithoutBrackets.split(",");
+    
+    byte[] iv = new byte[ivSize];
+
+    for (int i = 0; i < ivSize; i++){
+       // iv[i] = (byte) ivBytes[i];
+    }*/
+
+    return null;
 }
 
 private byte[] buildPacket(byte[] msg, boolean hasMac, byte[] macOrH){
@@ -111,6 +199,20 @@ private byte[] buildPacket(byte[] msg, boolean hasMac, byte[] macOrH){
 
     return buff.array();
 }
+
+private static SecretKeySpec getKey(Map<String, String> configMap, String alg){
+
+    if(key == null){
+        String symetricKey = "92304f164d72f9f1347f98ab7aecd933aabd832c08d2c724cf79da903abf6718";
+        //configMap.get("SYMMETRIC_KEY");
+        byte[] keyBytes = hexStringToByteArray(symetricKey);
+        //symetricKey.getBytes(StandardCharsets.UTF_8);
+        SecretKeySpec newKey = new SecretKeySpec(keyBytes, alg);
+        key = newKey;
+    }
+    return key;
+}
+
 
 private static Map<String, String> getConfig() {
         //neste metodo tenho de gerar a chave, e guarda-la no ficheiro
@@ -146,17 +248,15 @@ private static Map<String, String> getConfig() {
         
         return buf.toString();
     }
-    
-    /**
-     * Return data in byte array from string hexadecimal
-     * 
-     * @param data : bytes to be converted
-     * @return : hexadecimal repersentatin of data
-     */
-    private static String toHex(byte[] data)
-    {
-        return toHex(data, data.length);
-    }
 
+    public static byte[] hexStringToByteArray(String hex) {
+        int length = hex.length();
+        byte[] byteArray = new byte[length / 2];
+        
+        for (int i = 0; i < length; i += 2) {
+            byteArray[i / 2] = (byte) ((Character.digit(hex.charAt(i), 16) << 4)  + Character.digit(hex.charAt(i+1), 16));
+        }
+        return byteArray;
+    }
 }
 

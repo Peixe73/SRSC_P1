@@ -123,3 +123,26 @@ File configFile = new File("cryptoConfig.txt");
 
     }
 
+
+
+    private byte[] buildIV (Map<String, String> configMap){
+    /*int ivSize = Integer.parseInt(configMap.get("IV Size"));
+
+    System.out.println("ivSize = " + ivSize);
+
+    String ivFromMap = configMap.get("IV");
+    String ivWithoutBrackets = ivFromMap.replace("{", "")
+    .replace("}", "");
+
+    String[] ivBytes = ivWithoutBrackets.split(",");
+    
+    byte[] iv = new byte[ivSize];
+
+    for (int i = 0; i < ivSize; i++){
+       // iv[i] = (byte) ivBytes[i];
+    }*/
+
+
+    return null;
+}
+

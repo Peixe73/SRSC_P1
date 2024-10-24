@@ -6,6 +6,6 @@ java secureTransmissionClass hjStreamServer movies/cars.dat 127.0.0.1 10000
 
 java hjUDPproxy 127.0.0.1:10000 127.0.0.1:8888
 
-java MulticastSender 224.2.2.2 9000 0.1
+java MulticastSender 224.2.2.2 9000 5
 
 java MulticastReceiver 224.2.2.2 9000

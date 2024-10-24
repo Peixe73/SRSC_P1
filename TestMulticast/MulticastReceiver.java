@@ -4,6 +4,7 @@ import java.util.*;
 
 public class MulticastReceiver {
 
+    @SuppressWarnings("deprecation")
     public static void main(String[] args ) throws Exception {
 	    if( args.length != 2 ) {
 		System.err.println("usage: java MulticastReceiver grupo_multicast porto") ;
@@ -24,12 +25,13 @@ public class MulticastReceiver {
 
     DatagramPacket p = new DatagramPacket( new byte[65536], 65536 ) ;
     String recvmsg;
+    secureTransmissionClass sct = secureTransmissionClass.getInstance();
 
     do {
 
         p.setLength(65536); // resize with max size
 	    rs.receive(p) ;
-        byte[] decryptedP = secureTransmissionClass.decrypt(p.getData());
+        byte[] decryptedP = sct.decrypt(p.getData());
         recvmsg =  new String( decryptedP, 0, p.getLength() ) ; //p.getData()
         
 	System.out.println("Msg recebida: "+ recvmsg  ) ;

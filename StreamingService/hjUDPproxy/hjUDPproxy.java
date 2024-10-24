@@ -61,7 +61,9 @@ if (args.length != 2)
 
 	    inSocket.receive(inCryptedPacket);  // if remote is unicast //meu
 
-            byte[] decryptedBuff = secureTransmissionClass.decrypt(buffer); //meu
+            secureTransmissionClass sct = secureTransmissionClass.getInstance();
+
+            byte[] decryptedBuff = sct.decrypt(buffer); //meu
 
             DatagramPacket inPacket = new DatagramPacket(decryptedBuff, decryptedBuff.length); //meu
 
