@@ -1,0 +1,13 @@
+#Compilar na src
+javac src/SecureTransmission/Utils.java src/SecureTransmission/DSTPMulticastSocket.java src/SecureTransmission/DSTPSocket.java src/StreamingService/hjStreamServer/hjStreamServer.java src/StreamingService/hjUDPproxy/hjUDPproxy.java src/TestMulticast/MulticastReceiver.java src/TestMulticast/MulticastSender.java src/TFTP-master/TFTPClient/src/TFTPClient.java src/TFTP-master/TFTPClient/src/TFTPclientRRQ.java src/TFTP-master/TFTPClient/src/TFTPclientWRQ.java src/TFTP-master/CheckSum.java src/TFTP-master/TFTPpacket.java src/TFTP-master/TFTPServer/src/TFTPServer.java src/TFTP-master/TFTPServer/src/TFTPserverRRQ.java src/TFTP-master/TFTPServer/src/TFTPserverWRQ.java
+
+#TestMulticast tem de ser na src
+java TestMulticast\MulticastReceiver.java 224.0.0.1 10000
+java TestMulticast/MulticastSender 224.0.0.1 10000 10   
+
+#StreamingService tem de ser na src
+java StreamingService/hjStreamServer/hjStreamServer .\StreamingService\hjStreamServer\movies\monsters.dat 224.2.2.2 9000
+java StreamingService/hjStreamServer/hjStreamServer .\StreamingService\hjStreamServer\movies\monsters.dat 127.0.0.1 10000
+
+java StreamingService/hjUDPProxy/hjUDPproxy.java 224.2.2.2:9000  127.0.0.1:8888
+java StreamingService/hjUDPProxy/hjUDPproxy.java 127.0.0.1:10000 127.0.0.1:8888
