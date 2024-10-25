@@ -1,3 +1,5 @@
+package StreamingService.hjStreamServer;
+
 /*
 * hjStreamServer.java 
 * Streaming server: emitter of video streams (movies)
@@ -5,21 +7,20 @@
 * that can play in real time the transmitted movies
 */
 
-package StreamingService.hjStreamServer;
-
 import java.io.*;
 import java.net.*;
 
-import SecureTransmission.DSTPSocket;
 import SecureTransmission.DSTPMulticastSocket;
+import SecureTransmission.DSTPSocket;
 
 class hjStreamServer {
 
 	static public void main( String []args ) throws Exception {
-	        if (args.length != 3)
+	        if (args.length != 4) // era 3
 	        {
-	         System.out.println("Use: hjStramSrver <movie> <ip-multicast-address> <port>");
-	         System.out.println("Ex: hjStreamSrver  <movie> 224.2.2.2 9000");		 		 
+	         System.out.println("Use: hjStramSrver <movie> <ip-multicast-address> <port> <Nbr-of-frames>");
+	         System.out.println("Ex: hjStreamSrver  <movie> 224.2.2.2 9000 1");
+			 System.out.println("use -1 to see the complete movie");		 		 
 	         System.out.println(" or: hjStreamSrver  <movie> <ip-unicast-address> <port>");
 	         System.out.println("Ex: hjStreamSrver  <movie> 127.0.0.1 10000");		 		 		 
 
@@ -31,17 +32,17 @@ class hjStreamServer {
 		int count = 0;
  		long time;
 		DataInputStream g = new DataInputStream( new FileInputStream(args[0]) );
-		byte[] buff = new byte[65000]; //65000
+		byte[] buff = new byte[4096]; //65000
 
 		InetSocketAddress addr = new InetSocketAddress(args[1],Integer.parseInt(args[2]));
 
 		//para unicast
-		DSTPSocket s = new DSTPSocket();
+		//DSTPSocket s = new DSTPSocket();
 
 		//para multicast
-		//DSTPMulticastSocket ms = new DSTPMulticastSocket(false, addr.getPort(), addr.getAddress());
+		DSTPMulticastSocket ms = new DSTPMulticastSocket(false, addr.getPort(), addr.getAddress());
 
-		DatagramPacket p=new DatagramPacket(buff,buff.length,addr);
+		DatagramPacket p=new DatagramPacket(buff,buff.length, addr);
 		long t0 = System.nanoTime(); // tempo de referencia
 		long q0 = 0;
 
@@ -61,17 +62,21 @@ class hjStreamServer {
 			//p.setSocketAddress( addr );
 			long t = System.nanoTime();
 
+			//Thread.sleep(100);
+
 			//Thread.sleep( Math.max(0, ((time-q0)-(t-t0))/1000000) );
 
 			//para multicast
+			ms.sendSecure(buff, addr.getPort());
 			//ms.sendSecure(buff, addr.getPort());
 
 			//para unicast
-			s.sendSecure(buff, addr.getAddress(), addr.getPort());;
+			//s.sendSecure(buff, addr.getAddress(), addr.getPort());;
 
 			//System.out.print( "." );
 			System.out.println("count = " + count);
 
+			if(count == Integer.parseInt(args[3])) break;
 		}
 
 		System.out.println("\nEND ! packets with frames sent: "+count);

@@ -1,4 +1,5 @@
 package SecureTransmission;
+
 import javax.crypto.Cipher;
 import javax.crypto.Mac;
 
@@ -16,6 +17,7 @@ import java.io.File;
 import javax.crypto.spec.*;
 import java.io.FileNotFoundException;
 import java.net.SocketAddress;
+import java.nio.ByteBuffer;
 
 public class DSTPSocket extends DatagramSocket {
 	private Map<String, String> configMap;
@@ -59,7 +61,7 @@ public class DSTPSocket extends DatagramSocket {
 		initCipher(true);
 		byte[] encryptedMessage = cipher.doFinal(message);
 
-		//System.out.println("\n\n\n\n message = \n" + new String(message));
+		System.out.println("\n\n\n\n message = \n" + new String(message));
 
 		// Create the sequence number (4 bytes) and increment it
 		byte[] sequenceBytes = intToByteArray(sequenceNumber++);
@@ -74,7 +76,7 @@ public class DSTPSocket extends DatagramSocket {
 		// Generate HMAC for the combined message
 		byte[] hmac = mac.doFinal(toSend);
 
-		//System.out.println("hmac = " + new String(hmac));
+		System.out.println("hmac = " + new String(hmac));
 
 		// Append the HMAC to the final packet
 		byte[] packet = new byte[toSend.length + hmac.length];
@@ -83,6 +85,9 @@ public class DSTPSocket extends DatagramSocket {
 
 		// Send the packet
 		DatagramPacket datagramPacket = new DatagramPacket(packet, packet.length, address, port);
+
+		//System.out.println("packet len = " + datagramPacket.getLength());
+
 		super.send(datagramPacket);
 		//System.out.println("Sent: " + new String(datagramPacket.getData()));
 	}
@@ -90,6 +95,8 @@ public class DSTPSocket extends DatagramSocket {
 	// Secure receive method
 	public byte[] receiveSecure(DatagramPacket packet) throws Exception {
 		super.receive(packet); // Receive the packet
+		//System.out.println("received packet in receiveSecure form super = "  + packet.getLength());
+
 		return receiveSecureAux(packet);
 	}
 
@@ -121,6 +128,7 @@ public class DSTPSocket extends DatagramSocket {
 
 		// Verify the HMAC
 		byte[] calculatedHmac = mac.doFinal(encryptedMessageWithSeq);
+		
 		//System.out.println("\nreceived Hmac= " + new String(receivedHmac));
 		//System.out.println("\ncalculated Hmac= " + new String(calculatedHmac));
 
@@ -244,7 +252,18 @@ public class DSTPSocket extends DatagramSocket {
 
 	private GCMParameterSpec getGCMParams() {
 		String rawIV = configMap.get("IV");
-		byte[] iv = hexStringToByteArray(rawIV + sequenceNumber);
+		byte[] seqNumberByte =  ByteBuffer.allocate(4).putInt(sequenceNumber).array();
+		byte[] iv = hexStringToByteArray(rawIV);
+
+		byte[] ivToUse = ByteBuffer.allocate(12).array();
+
+
+		//System.arraycopy(sequenceBytes, 0, toSend, 0, sequenceBytes.length);
+		//System.arraycopy(encryptedMessage, 0, toSend, sequenceBytes.length, encryptedMessage.length);
+
+		System.arraycopy(seqNumberByte, 0, ivToUse, 0, seqNumberByte.length);
+		System.arraycopy(iv, 0, ivToUse, seqNumberByte.length+1, ivToUse.length - (seqNumberByte.length +1));
+
 		GCMParameterSpec gcmParameterSpec = new GCMParameterSpec(128, iv);
 		return gcmParameterSpec;
 	}

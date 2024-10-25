@@ -30,7 +30,7 @@ public class MulticastReceiver {
     rs.joinGroup();
 
 	
-    //DatagramPacket p = new DatagramPacket( new byte[65536], 65536 ) ;
+    DatagramPacket p = new DatagramPacket( new byte[65536], 65536 ) ;
     String recvmsg;
 	
     do {
@@ -38,7 +38,7 @@ public class MulticastReceiver {
         //p.setLength(65536); // resize with max size
 	    //rs.receive(p) ;
         //byte[] decryptedP = sct.decrypt(p.getData());
-		byte[] decryptedP = rs.receiveSecure();
+		byte[] decryptedP = rs.receiveSecure(p);
         //recvmsg =  new String( decryptedP, 0, p.getLength() ) ; //p.getData()
         recvmsg =  new String( decryptedP, 0, decryptedP.length ) ;
 

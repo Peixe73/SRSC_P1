@@ -1,6 +1,7 @@
 package SecureTransmission;
 
 import java.net.*;
+import SecureTransmission.DSTPSocket;
 
 
 public class DSTPMulticastSocket extends DSTPSocket {
@@ -39,14 +40,15 @@ public class DSTPMulticastSocket extends DSTPSocket {
     }
 
     // Receive a secure multicast message
-    public byte[] receiveSecure() throws Exception {
-		//System.out.println("Receiving multicast secure message...");
-        byte[] buffer = new byte[65535];  // Buffer for receiving data
-		System.out.println("Buffer size: " + buffer.length);
-        DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
-		System.out.println("Packet size: " + packet.getLength());
+    public byte[] receiveSecure(DatagramPacket packet) throws Exception {
         
+        System.out.println("before receive");
+
         multicastSocket.receive(packet);  // Receive the multicast packet
+
+        System.out.println(" receive packet in dstpMulticast = " + packet.getLength());
+
+        System.out.println(" after receive");
 		return receiveSecureMulticast(packet);
 		//System.out.println("Packet received. Length: " + packet.getLength());
 

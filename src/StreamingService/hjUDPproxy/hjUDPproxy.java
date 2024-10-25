@@ -1,5 +1,6 @@
 package StreamingService.hjUDPproxy;
 
+
 /* hjUDPproxy, for use in 2024
  */
 
@@ -16,8 +17,8 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import SecureTransmission.DSTPSocket;
 import SecureTransmission.DSTPMulticastSocket;
+import SecureTransmission.DSTPSocket;
 
 
 class hjUDPproxy {
@@ -48,15 +49,17 @@ if (args.length != 2)
 	//DatagramSocket inSocket = new DatagramSocket(inSocketAddress); 
 
         //para unicast
-        DSTPSocket inSocket = new DSTPSocket(inSocketAddress);
+        //DSTPSocket inSocket = new DSTPSocket(inSocketAddress);
 
         //para multicast
         
-        /*String[] inAdrString = args[0].split(":");
+        String[] inAdrString = args[0].split(":");
+
+        System.out.println(" addr = " + inAdrString[0] + " port = " + inAdrString[1]);
         InetSocketAddress inAddr = new InetSocketAddress( inAdrString[0] ,Integer.parseInt(inAdrString[1]));
         DSTPMulticastSocket inSocket = new DSTPMulticastSocket(true, inAddr.getPort(), inAddr.getAddress());
 
-        inSocket.joinGroup();*/
+        inSocket.joinGroup();
 
 	// If listen a remote multicast server using IP Multicasting
         // addressing (remember IP Multicast Range) and port 
@@ -67,20 +70,24 @@ if (args.length != 2)
 
 	int countframes=0;
         DatagramSocket outSocket = new DatagramSocket();
-        byte[] buffer = new byte[4 * 1024];
+
+        //era aqui a criação do buffer
         while (true) {
 
+            byte[] buffer = new byte[5000]; //era 4096
             DatagramPacket inPacket = new DatagramPacket(buffer, buffer.length); //meu
 	    // If listen a remote unicast server
 	    // uncomment the following line
 
             //for unicast
-	    buffer = inSocket.receiveSecure(inPacket);  // if remote is unicast //meu //meu
+	    //buffer = inSocket.receiveSecure(inPacket);  // if remote is unicast //meu //meu
 
             //for mulitcast
-            //buffer = inSocket.receiveMulticastSecure();
+            buffer = inSocket.receiveSecure(inPacket);
 
-            System.out.println(" buffer.len = " + buffer.length);
+            System.out.println(" buffer = " + new String(buffer));
+
+            System.out.println(" \n\n\n\n buffer.len = " + buffer.length);
 
             /* stor
              DatagramPacket inPacket = new DatagramPacket(buffer, buffer.length); //meu
@@ -99,7 +106,8 @@ if (args.length != 2)
             //System.out.print(":");           // debug
             for (SocketAddress outSocketAddress : outSocketAddressSet) 
 		{
-                outSocket.send(new DatagramPacket(buffer, inPacket.getLength(), outSocketAddress));
+                        System.out.println("\n\n\n\n\n\n  outSocketAdr = " + outSocketAddress.toString() + " \n\n\n\n\n\n");
+                outSocket.send(new DatagramPacket(buffer, buffer.length, outSocketAddress));
             }
         }
     }
