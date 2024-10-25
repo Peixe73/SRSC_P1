@@ -8,6 +8,7 @@
 import java.io.*;
 import java.net.*;
 
+import secureTrans.DSTPMulticastSocket;
 import secureTrans.DSTPSocket;
 
 class hjStreamServer {
@@ -28,11 +29,17 @@ class hjStreamServer {
 		int count = 0;
  		long time;
 		DataInputStream g = new DataInputStream( new FileInputStream(args[0]) );
-		byte[] buff = new byte[1000]; //65000
-		//DatagramSocket s = new DatagramSocket();
-		DSTPSocket s = new DSTPSocket();
+		byte[] buff = new byte[65000]; //65000
+
 		InetSocketAddress addr = new InetSocketAddress(args[1],Integer.parseInt(args[2]));
-		//DatagramPacket p=new DatagramPacket(buff,buff.length,addr);
+
+		//para unicast
+		DSTPSocket s = new DSTPSocket();
+
+		//para multicast
+		//DSTPMulticastSocket ms = new DSTPMulticastSocket(false, addr.getPort(), addr.getAddress());
+
+		DatagramPacket p=new DatagramPacket(buff,buff.length,addr);
 		long t0 = System.nanoTime(); // tempo de referencia
 		long q0 = 0;
 
@@ -40,29 +47,29 @@ class hjStreamServer {
 			size = g.readShort();
 			time = g.readLong();
 
-			System.out.println("start");
 			if ( count == 0 ) q0 = time; // tempo de referencia no stream
 			count += 1;
 
-			System.out.println("before read");
-			g.readFully(buff, 0, 1000 ); //used to be size
+			g.readFully(buff, 0, size); //used to be size
 
-			System.out.println("after read");
+			System.out.println("size = " + size);
 
 			//p.setData(sct.encrypt(buff), 0, size ); // mine
 
 			//p.setSocketAddress( addr );
 			long t = System.nanoTime();
-			Thread.sleep( Math.max(0, ((time-q0)-(t-t0))/1000000) );
 
-			System.out.println("beforeSend");
+			//Thread.sleep( Math.max(0, ((time-q0)-(t-t0))/1000000) );
 
-			s.sendSecure(buff, addr.getAddress(), addr.getPort());
-			//s.send( p );
+			//para multicast
+			//ms.sendSecure(buff, addr.getPort());
+
+			//para unicast
+			s.sendSecure(buff, addr.getAddress(), addr.getPort());;
+
 			//System.out.print( "." );
 			System.out.println("count = " + count);
 
-			break;
 		}
 
 		System.out.println("\nEND ! packets with frames sent: "+count);

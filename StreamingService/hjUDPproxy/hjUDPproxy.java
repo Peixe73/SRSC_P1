@@ -14,6 +14,7 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import secureTrans.DSTPMulticastSocket;
 import secureTrans.DSTPSocket;
 
 
@@ -43,7 +44,17 @@ if (args.length != 2)
         // uncomment the following line
 	
 	//DatagramSocket inSocket = new DatagramSocket(inSocketAddress); 
+
+        //para unicast
         DSTPSocket inSocket = new DSTPSocket(inSocketAddress);
+
+        //para multicast
+        
+        /*String[] inAdrString = args[0].split(":");
+        InetSocketAddress inAddr = new InetSocketAddress( inAdrString[0] ,Integer.parseInt(inAdrString[1]));
+        DSTPMulticastSocket inSocket = new DSTPMulticastSocket(true, inAddr.getPort(), inAddr.getAddress());
+
+        inSocket.joinGroup();*/
 
 	// If listen a remote multicast server using IP Multicasting
         // addressing (remember IP Multicast Range) and port 
@@ -61,9 +72,11 @@ if (args.length != 2)
 	    // If listen a remote unicast server
 	    // uncomment the following line
 
-            System.out.println(" befre receiver");
-
+            //for unicast
 	    buffer = inSocket.receiveSecure(inPacket);  // if remote is unicast //meu //meu
+
+            //for mulitcast
+            //buffer = inSocket.receiveMulticastSecure();
 
             System.out.println(" buffer.len = " + buffer.length);
 

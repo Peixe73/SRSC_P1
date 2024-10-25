@@ -24,7 +24,7 @@ public class DSTPSocket extends DatagramSocket {
 	private Cipher cipher;
 	private Mac mac;
 	private int sequenceNumber = 0; // Used to track message sequence
-
+	private Map<Integer, Boolean> recvFrames;
 	// Constructor to initialize DSTPSocket and cryptographic parameters
 	public DSTPSocket() throws Exception {
 		constructor();
@@ -46,8 +46,9 @@ public class DSTPSocket extends DatagramSocket {
 		this.encryptionKey = new SecretKeySpec(hexStringToByteArray(encKey), encryptionAlgorithm.split("/")[0]);
 		this.hmacKey = new SecretKeySpec(hexStringToByteArray(macKey), macAlgorithm);
 		this.cipher = Cipher.getInstance(encryptionAlgorithm);
-		this.mac = Mac.getInstance(macAlgorithm);
+		this.mac = Mac.getInstance(macAlgorithm); // o q fazer se n usarmos mac
 		this.mac.init(hmacKey);
+		this.recvFrames = new HashMap<Integer, Boolean>();
 
 		System.out.println("end dstp socket");
 	}
@@ -58,6 +59,8 @@ public class DSTPSocket extends DatagramSocket {
 		initCipher(true);
 		byte[] encryptedMessage = cipher.doFinal(message);
 
+		//System.out.println("\n\n\n\n message = \n" + new String(message));
+
 		// Create the sequence number (4 bytes) and increment it
 		byte[] sequenceBytes = intToByteArray(sequenceNumber++);
 
@@ -66,8 +69,12 @@ public class DSTPSocket extends DatagramSocket {
 		System.arraycopy(sequenceBytes, 0, toSend, 0, sequenceBytes.length);
 		System.arraycopy(encryptedMessage, 0, toSend, sequenceBytes.length, encryptedMessage.length);
 
+		//System.out.println("\n\n\n\n\n encrypted message = \n " + new String(encryptedMessage));
+
 		// Generate HMAC for the combined message
 		byte[] hmac = mac.doFinal(toSend);
+
+		//System.out.println("hmac = " + new String(hmac));
 
 		// Append the HMAC to the final packet
 		byte[] packet = new byte[toSend.length + hmac.length];
@@ -83,41 +90,28 @@ public class DSTPSocket extends DatagramSocket {
 	// Secure receive method
 	public byte[] receiveSecure(DatagramPacket packet) throws Exception {
 		super.receive(packet); // Receive the packet
-
-		byte[] receivedData = packet.getData();
-		int receivedLength = packet.getLength();
-
-		// Extract the sequence number (4 bytes)
-		byte[] receivedSeqNum = Arrays.copyOfRange(receivedData, 0, 4);
-		int receivedSeqNumInt = byteArrayToInt(receivedSeqNum);
-
-		// Extract the HMAC (last N bytes)
-		int macLength = mac.getMacLength();
-		byte[] receivedHmac = Arrays.copyOfRange(receivedData, receivedLength - macLength, receivedLength);
-
-		// Extract the encrypted message with sequence number
-		byte[] encryptedMessageWithSeq = Arrays.copyOfRange(receivedData, 0, receivedLength - macLength);
-
-		// Verify the HMAC
-		byte[] calculatedHmac = mac.doFinal(encryptedMessageWithSeq);
-		if (!Arrays.equals(receivedHmac, calculatedHmac)) {
-			throw new SecurityException("Invalid HMAC: Message might have been tampered with.");
-		}
-
-		// Decrypt the message
-		byte[] encryptedMessage = Arrays.copyOfRange(encryptedMessageWithSeq, 4, encryptedMessageWithSeq.length);
-		initCipher(false);
-		return cipher.doFinal(encryptedMessage); // Return decrypted plaintext
+		return receiveSecureAux(packet);
 	}
 
 	public byte[] receiveSecureMulticast(DatagramPacket packet) throws Exception {
+		return receiveSecureAux(packet);
+	}
+
+	private byte[] receiveSecureAux(DatagramPacket packet) throws Exception{
+		//System.out.println("received");
+
 		byte[] receivedData = packet.getData();
 		int receivedLength = packet.getLength();
 
+		//System.out.println("\n\n\n\n\n received data = \n " + new String(receivedData) + "\nreceived len = " + receivedLength);
+
 		// Extract the sequence number (4 bytes)
 		byte[] receivedSeqNum = Arrays.copyOfRange(receivedData, 0, 4);
-		int receivedSeqNumInt = byteArrayToInt(receivedSeqNum);
+		int receivedSeqNumInt = byteArrayToInt(receivedSeqNum); 
 
+		if(!recvFrames.containsKey(receivedSeqNumInt)){
+
+		recvFrames.put(receivedSeqNumInt, true);
 		// Extract the HMAC (last N bytes)
 		int macLength = mac.getMacLength();
 		byte[] receivedHmac = Arrays.copyOfRange(receivedData, receivedLength - macLength, receivedLength);
@@ -127,6 +121,10 @@ public class DSTPSocket extends DatagramSocket {
 
 		// Verify the HMAC
 		byte[] calculatedHmac = mac.doFinal(encryptedMessageWithSeq);
+		//System.out.println("\nreceived Hmac= " + new String(receivedHmac));
+		//System.out.println("\ncalculated Hmac= " + new String(calculatedHmac));
+
+
 		if (!Arrays.equals(receivedHmac, calculatedHmac)) {
 			throw new SecurityException("Invalid HMAC: Message might have been tampered with.");
 		}
@@ -134,8 +132,14 @@ public class DSTPSocket extends DatagramSocket {
 		// Decrypt the message
 		byte[] encryptedMessage = Arrays.copyOfRange(encryptedMessageWithSeq, 4, encryptedMessageWithSeq.length);
 		initCipher(false);
-		return cipher.doFinal(encryptedMessage); // Return decrypted plaintext
 
+		sequenceNumber++; // se houver falhas idk
+
+		return cipher.doFinal(encryptedMessage); // Return decrypted plaintext
+		}
+
+		System.out.println("repeated packet");
+		return null;
 	}
 
 	// Helper method to convert int to byte array
@@ -171,7 +175,7 @@ public class DSTPSocket extends DatagramSocket {
 		AlgorithmParameterSpec params = null;
 
 		switch (paramType) {
-			case "GCM":
+			case "GCM": // usar o seqNumber to encrypt/disencrypt
 				params = getGCMParams();
 				if (encrypt) cipher.init(Cipher.ENCRYPT_MODE, encryptionKey, params);
 				else cipher.init(Cipher.DECRYPT_MODE, encryptionKey, params);
@@ -240,7 +244,7 @@ public class DSTPSocket extends DatagramSocket {
 
 	private GCMParameterSpec getGCMParams() {
 		String rawIV = configMap.get("IV");
-		byte[] iv = hexStringToByteArray(rawIV);
+		byte[] iv = hexStringToByteArray(rawIV + sequenceNumber);
 		GCMParameterSpec gcmParameterSpec = new GCMParameterSpec(128, iv);
 		return gcmParameterSpec;
 	}

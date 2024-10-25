@@ -33,14 +33,14 @@ public class DSTPMulticastSocket extends DSTPSocket {
     }
 
     // Send multicast message securely
-    public void sendMulticastSecure(byte[] message, int port) throws Exception {
+    public void sendSecure(byte[] message, int port) throws Exception {
         // Encrypt and HMAC the message using the sendSecure method
         sendSecure(message, groupAddress, port);
     }
 
     // Receive a secure multicast message
-    public byte[] receiveMulticastSecure() throws Exception {
-		System.out.println("Receiving multicast secure message...");
+    public byte[] receiveSecure() throws Exception {
+		//System.out.println("Receiving multicast secure message...");
         byte[] buffer = new byte[65535];  // Buffer for receiving data
 		System.out.println("Buffer size: " + buffer.length);
         DatagramPacket packet = new DatagramPacket(buffer, buffer.length);

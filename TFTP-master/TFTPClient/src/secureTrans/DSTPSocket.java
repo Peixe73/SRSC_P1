@@ -1,0 +1,269 @@
+package secureTrans;
+import javax.crypto.Cipher;
+import javax.crypto.Mac;
+
+import java.net.DatagramPacket;
+import java.net.DatagramSocket;
+import java.net.InetAddress;
+import java.util.Arrays;
+import java.security.InvalidAlgorithmParameterException;
+import java.security.InvalidKeyException;
+import java.security.spec.AlgorithmParameterSpec;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.Scanner;
+import java.io.File;
+import javax.crypto.spec.*;
+import java.io.FileNotFoundException;
+import java.net.SocketAddress;
+
+public class DSTPSocket extends DatagramSocket {
+	private Map<String, String> configMap;
+	private SecretKeySpec encryptionKey;
+	private SecretKeySpec hmacKey;
+	private Cipher cipher;
+	private Mac mac;
+	private int sequenceNumber = 0; // Used to track message sequence
+	private Map<Integer, Boolean> recvFrames;
+	// Constructor to initialize DSTPSocket and cryptographic parameters
+	public DSTPSocket() throws Exception {
+		constructor();
+	}
+
+	public DSTPSocket(SocketAddress inAdr) throws Exception {
+		super(inAdr);
+		constructor();
+	}
+
+	private void constructor() throws Exception{
+		System.out.println("start DSTP socket");
+		this.configMap = getConfig();
+		String encKey = configMap.get("SYMMETRIC_KEY");
+		String encryptionAlgorithm = configMap.get("CONFIDENTIALITY");
+		String macAlgorithm = configMap.get("MAC");
+		String macKey = configMap.get("MACKEY");
+		System.out.println("start specs");
+		this.encryptionKey = new SecretKeySpec(hexStringToByteArray(encKey), encryptionAlgorithm.split("/")[0]);
+		this.hmacKey = new SecretKeySpec(hexStringToByteArray(macKey), macAlgorithm);
+		this.cipher = Cipher.getInstance(encryptionAlgorithm);
+		this.mac = Mac.getInstance(macAlgorithm); // o q fazer se n usarmos mac
+		this.mac.init(hmacKey);
+		this.recvFrames = new HashMap<Integer, Boolean>();
+
+		System.out.println("end dstp socket");
+	}
+
+	// Secure send method
+	public void sendSecure(byte[] message, InetAddress address, int port) throws Exception {
+		// Encrypt the message
+		initCipher(true);
+		byte[] encryptedMessage = cipher.doFinal(message);
+
+		//System.out.println("\n\n\n\n message = \n" + new String(message));
+
+		// Create the sequence number (4 bytes) and increment it
+		byte[] sequenceBytes = intToByteArray(sequenceNumber++);
+
+		// Combine the sequence number and the encrypted message
+		byte[] toSend = new byte[sequenceBytes.length + encryptedMessage.length];
+		System.arraycopy(sequenceBytes, 0, toSend, 0, sequenceBytes.length);
+		System.arraycopy(encryptedMessage, 0, toSend, sequenceBytes.length, encryptedMessage.length);
+
+		//System.out.println("\n\n\n\n\n encrypted message = \n " + new String(encryptedMessage));
+
+		// Generate HMAC for the combined message
+		byte[] hmac = mac.doFinal(toSend);
+
+		//System.out.println("hmac = " + new String(hmac));
+
+		// Append the HMAC to the final packet
+		byte[] packet = new byte[toSend.length + hmac.length];
+		System.arraycopy(toSend, 0, packet, 0, toSend.length);
+		System.arraycopy(hmac, 0, packet, toSend.length, hmac.length);
+
+		// Send the packet
+		DatagramPacket datagramPacket = new DatagramPacket(packet, packet.length, address, port);
+		super.send(datagramPacket);
+		//System.out.println("Sent: " + new String(datagramPacket.getData()));
+	}
+
+	// Secure receive method
+	public byte[] receiveSecure(DatagramPacket packet) throws Exception {
+		super.receive(packet); // Receive the packet
+		return receiveSecureAux(packet);
+	}
+
+	public byte[] receiveSecureMulticast(DatagramPacket packet) throws Exception {
+		return receiveSecureAux(packet);
+	}
+
+	private byte[] receiveSecureAux(DatagramPacket packet) throws Exception{
+		//System.out.println("received");
+
+		byte[] receivedData = packet.getData();
+		int receivedLength = packet.getLength();
+
+		//System.out.println("\n\n\n\n\n received data = \n " + new String(receivedData) + "\nreceived len = " + receivedLength);
+
+		// Extract the sequence number (4 bytes)
+		byte[] receivedSeqNum = Arrays.copyOfRange(receivedData, 0, 4);
+		int receivedSeqNumInt = byteArrayToInt(receivedSeqNum); 
+
+		if(!recvFrames.get(receivedSeqNumInt)){
+
+		recvFrames.put(receivedSeqNumInt, true);
+		// Extract the HMAC (last N bytes)
+		int macLength = mac.getMacLength();
+		byte[] receivedHmac = Arrays.copyOfRange(receivedData, receivedLength - macLength, receivedLength);
+
+		// Extract the encrypted message with sequence number
+		byte[] encryptedMessageWithSeq = Arrays.copyOfRange(receivedData, 0, receivedLength - macLength);
+
+		// Verify the HMAC
+		byte[] calculatedHmac = mac.doFinal(encryptedMessageWithSeq);
+		//System.out.println("\nreceived Hmac= " + new String(receivedHmac));
+		//System.out.println("\ncalculated Hmac= " + new String(calculatedHmac));
+
+
+		if (!Arrays.equals(receivedHmac, calculatedHmac)) {
+			throw new SecurityException("Invalid HMAC: Message might have been tampered with.");
+		}
+
+		// Decrypt the message
+		byte[] encryptedMessage = Arrays.copyOfRange(encryptedMessageWithSeq, 4, encryptedMessageWithSeq.length);
+		initCipher(false);
+		return cipher.doFinal(encryptedMessage); // Return decrypted plaintext
+		}
+
+		System.out.println("repeated packet");
+		return null;
+	}
+
+	// Helper method to convert int to byte array
+	private byte[] intToByteArray(int value) {
+		return new byte[] {
+				(byte) (value >> 24),
+				(byte) (value >> 16),
+				(byte) (value >> 8),
+				(byte) value
+		};
+	}
+
+	// Helper method to convert byte array to int
+	private int byteArrayToInt(byte[] b) {
+		return (b[0] << 24) + ((b[1] & 0xFF) << 16) + ((b[2] & 0xFF) << 8) + (b[3] & 0xFF);
+	}
+
+	public static byte[] hexStringToByteArray(String hex) {
+		int length = hex.length();
+		byte[] byteArray = new byte[length / 2];
+
+		for (int i = 0; i < length; i += 2) {
+			byteArray[i
+					/ 2] = (byte) ((Character.digit(hex.charAt(i), 16) << 4) + Character.digit(hex.charAt(i + 1), 16));
+		}
+		return byteArray;
+	}
+
+	private void initCipher(boolean encrypt) throws InvalidKeyException, InvalidAlgorithmParameterException {
+		String[] cipherConf = configMap.get("CONFIDENTIALITY").split("/");
+		String paramType = cipherConf[1];
+
+		AlgorithmParameterSpec params = null;
+
+		switch (paramType) {
+			case "GCM":
+				params = getGCMParams();
+				if (encrypt) cipher.init(Cipher.ENCRYPT_MODE, encryptionKey, params);
+				else cipher.init(Cipher.DECRYPT_MODE, encryptionKey, params);
+				break;
+
+			case "OFB":
+				params = getOFBParams();
+				if (encrypt) cipher.init(Cipher.ENCRYPT_MODE, encryptionKey, params);
+				else cipher.init(Cipher.DECRYPT_MODE, encryptionKey, params);
+				break;
+
+			case "CTR":
+				params = getCTRParams();
+				if (encrypt) cipher.init(Cipher.ENCRYPT_MODE, encryptionKey, params);
+				else cipher.init(Cipher.DECRYPT_MODE, encryptionKey, params);
+				break;
+
+			case "CBC":
+				params = getCBCParams();
+				if (encrypt) cipher.init(Cipher.ENCRYPT_MODE, encryptionKey, params);
+				else cipher.init(Cipher.DECRYPT_MODE, encryptionKey, params);
+				break;
+
+			case "CFB":
+				params = getCFBarams();
+				if (encrypt) cipher.init(Cipher.ENCRYPT_MODE, encryptionKey, params);
+				else cipher.init(Cipher.DECRYPT_MODE, encryptionKey, params);
+				break;
+
+			case "ECB":
+				if (encrypt) cipher.init(Cipher.ENCRYPT_MODE, encryptionKey);
+				else cipher.init(Cipher.DECRYPT_MODE, encryptionKey);
+				break;
+
+			default:
+				System.out.println("FUC");
+				break;
+		}
+
+		return;
+	}
+
+	private AlgorithmParameterSpec getCFBarams() {
+		String rawIV = configMap.get("IV");
+		IvParameterSpec ivParameterSpec = new IvParameterSpec(hexStringToByteArray(rawIV));
+		return ivParameterSpec;
+	}
+
+	private AlgorithmParameterSpec getCBCParams() {
+		String rawIV = configMap.get("IV");
+		IvParameterSpec ivParameterSpec = new IvParameterSpec(hexStringToByteArray(rawIV));
+		return ivParameterSpec;
+	}
+
+	private AlgorithmParameterSpec getCTRParams() {
+		String rawIV = configMap.get("IV");
+		IvParameterSpec ivParameterSpec = new IvParameterSpec(hexStringToByteArray(rawIV));
+		return ivParameterSpec;
+	}
+
+	private AlgorithmParameterSpec getOFBParams() {
+		String rawIV = configMap.get("IV");
+		IvParameterSpec ivParameterSpec = new IvParameterSpec(hexStringToByteArray(rawIV));
+		return ivParameterSpec;
+	}
+
+	private GCMParameterSpec getGCMParams() {
+		String rawIV = configMap.get("IV");
+		byte[] iv = hexStringToByteArray(rawIV);
+		GCMParameterSpec gcmParameterSpec = new GCMParameterSpec(128, iv);
+		return gcmParameterSpec;
+	}
+
+	    private Map<String, String> getConfig() {
+        //neste metodo tenho de gerar a chave, e guarda-la no ficheiro
+
+        Map<String, String> config = new HashMap<>();
+        File configFile = new File("secureTrans/cryptoConfig.txt");
+        try {
+            Scanner scanner = new Scanner(configFile);
+            while (scanner.hasNextLine()) {
+                String line = scanner.nextLine();
+                String[] parts = line.split(":");
+                config.put(parts[0].trim(), parts[1].trim());
+            }
+            scanner.close();
+
+        } catch (FileNotFoundException e) {
+            e.printStackTrace();
+        }
+		System.out.println("Config = " + config);
+        return config;
+}
+}
