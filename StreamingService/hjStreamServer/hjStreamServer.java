@@ -28,7 +28,7 @@ class hjStreamServer {
 		int count = 0;
  		long time;
 		DataInputStream g = new DataInputStream( new FileInputStream(args[0]) );
-		byte[] buff = new byte[65000];
+		byte[] buff = new byte[1000]; //65000
 		//DatagramSocket s = new DatagramSocket();
 		DSTPSocket s = new DSTPSocket();
 		InetSocketAddress addr = new InetSocketAddress(args[1],Integer.parseInt(args[2]));
@@ -45,7 +45,7 @@ class hjStreamServer {
 			count += 1;
 
 			System.out.println("before read");
-			g.readFully(buff, 0, size );
+			g.readFully(buff, 0, 1000 ); //used to be size
 
 			System.out.println("after read");
 
@@ -62,6 +62,7 @@ class hjStreamServer {
 			//System.out.print( "." );
 			System.out.println("count = " + count);
 
+			break;
 		}
 
 		System.out.println("\nEND ! packets with frames sent: "+count);

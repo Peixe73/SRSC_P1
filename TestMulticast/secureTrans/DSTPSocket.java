@@ -27,26 +27,15 @@ public class DSTPSocket extends DatagramSocket {
 
 	// Constructor to initialize DSTPSocket and cryptographic parameters
 	public DSTPSocket() throws Exception {
-		// super(port);
-		System.out.println("start DSTP socket");
-		this.configMap = getConfig();
-		String encKey = configMap.get("SYMMETRIC_KEY");
-		String encryptionAlgorithm = configMap.get("CONFIDENTIALITY");
-		String macAlgorithm = configMap.get("MAC");
-		String macKey = configMap.get("MACKEY");
-		System.out.println("start specs");
-		this.encryptionKey = new SecretKeySpec(hexStringToByteArray(encKey), encryptionAlgorithm.split("/")[0]);
-		this.hmacKey = new SecretKeySpec(hexStringToByteArray(macKey), macAlgorithm);
-		this.cipher = Cipher.getInstance(encryptionAlgorithm);
-		this.mac = Mac.getInstance(macAlgorithm);
-		this.mac.init(hmacKey);
-
-		System.out.println("end dstp socket");
+		constructor();
 	}
 
 	public DSTPSocket(SocketAddress inAdr) throws Exception {
 		super(inAdr);
+		constructor();
+	}
 
+	private void constructor() throws Exception{
 		System.out.println("start DSTP socket");
 		this.configMap = getConfig();
 		String encKey = configMap.get("SYMMETRIC_KEY");
@@ -66,7 +55,7 @@ public class DSTPSocket extends DatagramSocket {
 	// Secure send method
 	public void sendSecure(byte[] message, InetAddress address, int port) throws Exception {
 		// Encrypt the message
-		getParams(true);
+		initCipher(true);
 		byte[] encryptedMessage = cipher.doFinal(message);
 
 		// Create the sequence number (4 bytes) and increment it
@@ -117,7 +106,7 @@ public class DSTPSocket extends DatagramSocket {
 
 		// Decrypt the message
 		byte[] encryptedMessage = Arrays.copyOfRange(encryptedMessageWithSeq, 4, encryptedMessageWithSeq.length);
-		getParams(false);
+		initCipher(false);
 		return cipher.doFinal(encryptedMessage); // Return decrypted plaintext
 	}
 
@@ -144,7 +133,7 @@ public class DSTPSocket extends DatagramSocket {
 
 		// Decrypt the message
 		byte[] encryptedMessage = Arrays.copyOfRange(encryptedMessageWithSeq, 4, encryptedMessageWithSeq.length);
-		getParams(false);
+		initCipher(false);
 		return cipher.doFinal(encryptedMessage); // Return decrypted plaintext
 
 	}
@@ -175,7 +164,7 @@ public class DSTPSocket extends DatagramSocket {
 		return byteArray;
 	}
 
-	private void getParams(boolean toSend) throws InvalidKeyException, InvalidAlgorithmParameterException {
+	private void initCipher(boolean encrypt) throws InvalidKeyException, InvalidAlgorithmParameterException {
 		String[] cipherConf = configMap.get("CONFIDENTIALITY").split("/");
 		String paramType = cipherConf[1];
 
@@ -184,36 +173,36 @@ public class DSTPSocket extends DatagramSocket {
 		switch (paramType) {
 			case "GCM":
 				params = getGCMParams();
-				if (toSend) cipher.init(Cipher.ENCRYPT_MODE, encryptionKey, params);
+				if (encrypt) cipher.init(Cipher.ENCRYPT_MODE, encryptionKey, params);
 				else cipher.init(Cipher.DECRYPT_MODE, encryptionKey, params);
 				break;
 
 			case "OFB":
 				params = getOFBParams();
-				if (toSend) cipher.init(Cipher.ENCRYPT_MODE, encryptionKey, params);
+				if (encrypt) cipher.init(Cipher.ENCRYPT_MODE, encryptionKey, params);
 				else cipher.init(Cipher.DECRYPT_MODE, encryptionKey, params);
 				break;
 
 			case "CTR":
 				params = getCTRParams();
-				if (toSend) cipher.init(Cipher.ENCRYPT_MODE, encryptionKey, params);
+				if (encrypt) cipher.init(Cipher.ENCRYPT_MODE, encryptionKey, params);
 				else cipher.init(Cipher.DECRYPT_MODE, encryptionKey, params);
 				break;
 
 			case "CBC":
 				params = getCBCParams();
-				if (toSend) cipher.init(Cipher.ENCRYPT_MODE, encryptionKey, params);
+				if (encrypt) cipher.init(Cipher.ENCRYPT_MODE, encryptionKey, params);
 				else cipher.init(Cipher.DECRYPT_MODE, encryptionKey, params);
 				break;
 
 			case "CFB":
 				params = getCFBarams();
-				if (toSend) cipher.init(Cipher.ENCRYPT_MODE, encryptionKey, params);
+				if (encrypt) cipher.init(Cipher.ENCRYPT_MODE, encryptionKey, params);
 				else cipher.init(Cipher.DECRYPT_MODE, encryptionKey, params);
 				break;
 
 			case "ECB":
-				if (toSend) cipher.init(Cipher.ENCRYPT_MODE, encryptionKey);
+				if (encrypt) cipher.init(Cipher.ENCRYPT_MODE, encryptionKey);
 				else cipher.init(Cipher.DECRYPT_MODE, encryptionKey);
 				break;
 

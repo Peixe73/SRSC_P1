@@ -61,10 +61,9 @@ if (args.length != 2)
 	    // If listen a remote unicast server
 	    // uncomment the following line
 
-                System.out.println(" befre receiver");
+            System.out.println(" befre receiver");
 
 	    buffer = inSocket.receiveSecure(inPacket);  // if remote is unicast //meu //meu
-
 
             System.out.println(" buffer.len = " + buffer.length);
 
