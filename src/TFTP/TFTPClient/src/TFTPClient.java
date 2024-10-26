@@ -14,7 +14,7 @@ class UseException extends Exception {
 }
 
 public class TFTPClient {
-	public static void main(String argv[]) throws TftpException, UseException {
+	public static void main(String argv[]) throws Exception {
 		String host = "";
 		String fileName = "";
 		String mode="octet"; //default mode

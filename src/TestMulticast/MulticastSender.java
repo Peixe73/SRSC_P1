@@ -28,21 +28,11 @@ public class MulticastSender {
     }
 
     DSTPMulticastSocket ms = new DSTPMulticastSocket(false, port, group);
-
     do {
         String msgsecret="top secret message, sent on: ";
         String msgdate = new Date().toString();
         msg=msgsecret+msgdate;
-
-        //byte[] encryptedMsg = sct.encrypt(msg.getBytes());
-		byte[] msgBytes = msg.getBytes();
-		System.out.println("msgBytes = " + Arrays.toString(msgBytes));
-		ms.sendSecure(msgBytes, port);
-
-		//byte[] msgReceived = ms.receiveMulticastSecure();
-		//System.out.println("msg Received = " + msgReceived);
-    //ms.send( new DatagramPacket( encryptedMsg, encryptedMsg.length, group, port ) ) ;    
-	//ms.send( new DatagramPacket( msg.getBytes(), msg.getBytes().length, group, port ) ) ;
+		ms.sendSecure(new DatagramPacket( msg.getBytes(), msg.getBytes().length, group, port ));
 
 	--more;    // Tirar o comentario se quizer mandar apenas "more" numero de vezes
 
@@ -54,7 +44,7 @@ public class MulticastSender {
     } while( more >0 ) ;
     msg="fim!";
     //ms.send( new DatagramPacket( msg.getBytes(), msg.getBytes().length, group, port ) ) ;
-	ms.sendSecure(msg.getBytes(), port);
+	ms.sendSecure(new DatagramPacket( msg.getBytes(), msg.getBytes().length, group, port ));
     ms.close(); 
     }
 }

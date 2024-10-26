@@ -4,6 +4,8 @@ import java.net.*;
 import java.io.*;
 import java.util.*;
 
+import SecureTransmission.DSTPSocket;
+
 class TftpException extends Exception {
 	public TftpException() {
 		super();
@@ -56,11 +58,12 @@ public class TFTPpacket {
   } 
 
   // Methods to receive packet and convert it to yhe right type(data/ack/read/...)
-  public static TFTPpacket receive(DatagramSocket sock) throws IOException {
+  public static TFTPpacket receive(DSTPSocket sock) throws Exception {
     TFTPpacket in=new TFTPpacket(), retPak=new TFTPpacket();
     //receive data and put them into in.message
     DatagramPacket inPak = new DatagramPacket(in.message,in.length);
-    sock.receive(inPak); 
+    sock.receiveSecure(inPak); 
+	System.out.println("receive :" + new String(inPak.getData()));
     
     //Check the opcode in message, then cast the message into the corresponding type
     switch (in.get(0)) {
@@ -89,8 +92,8 @@ public class TFTPpacket {
   }
   
   //Method to send packet
-  public void send(InetAddress ip, int port, DatagramSocket s) throws IOException {
-    s.send(new DatagramPacket(message,length,ip,port));
+  public void send(InetAddress ip, int port, DSTPSocket s) throws Exception {
+    s.sendSecure(new DatagramPacket(message,length,ip,port));
   }
 
   // DatagramPacket like methods

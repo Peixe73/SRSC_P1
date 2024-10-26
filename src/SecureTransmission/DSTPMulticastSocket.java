@@ -34,13 +34,13 @@ public class DSTPMulticastSocket extends DSTPSocket {
     }
 
     // Send multicast message securely
-    public void sendSecure(byte[] message, int port) throws Exception {
+    public void sendSecure(DatagramPacket packet) throws Exception {
         // Encrypt and HMAC the message using the sendSecure method
-        sendSecure(message, groupAddress, port);
+        super.sendSecure(packet);
     }
 
     // Receive a secure multicast message
-    public byte[] receiveSecure(DatagramPacket packet) throws Exception {
+    public void receiveSecure(DatagramPacket packet) throws Exception {
         
         System.out.println("before receive");
 
@@ -49,7 +49,7 @@ public class DSTPMulticastSocket extends DSTPSocket {
         System.out.println(" receive packet in dstpMulticast = " + packet.getLength());
 
         System.out.println(" after receive");
-		return receiveSecureMulticast(packet);
+		receiveSecureMulticast(packet);
 		//System.out.println("Packet received. Length: " + packet.getLength());
 
         // Decrypt and verify the message using the receiveSecure method from DSTPSocket

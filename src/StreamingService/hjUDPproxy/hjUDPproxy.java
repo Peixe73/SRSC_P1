@@ -49,17 +49,16 @@ if (args.length != 2)
 	//DatagramSocket inSocket = new DatagramSocket(inSocketAddress); 
 
         //para unicast
-        //DSTPSocket inSocket = new DSTPSocket(inSocketAddress);
+        DSTPSocket inSocket = new DSTPSocket(inSocketAddress);
 
         //para multicast
-        
+		/*
         String[] inAdrString = args[0].split(":");
-
         System.out.println(" addr = " + inAdrString[0] + " port = " + inAdrString[1]);
         InetSocketAddress inAddr = new InetSocketAddress( inAdrString[0] ,Integer.parseInt(inAdrString[1]));
         DSTPMulticastSocket inSocket = new DSTPMulticastSocket(true, inAddr.getPort(), inAddr.getAddress());
-
         inSocket.joinGroup();
+		*/
 
 	// If listen a remote multicast server using IP Multicasting
         // addressing (remember IP Multicast Range) and port 
@@ -70,20 +69,17 @@ if (args.length != 2)
 
 	int countframes=0;
         DatagramSocket outSocket = new DatagramSocket();
-
-        //era aqui a criação do buffer
         while (true) {
-
-            byte[] buffer = new byte[5000]; //era 4096
+			byte[] buffer = new byte[5000]; //era 4096
             DatagramPacket inPacket = new DatagramPacket(buffer, buffer.length); //meu
 	    // If listen a remote unicast server
 	    // uncomment the following line
 
             //for unicast
-	    //buffer = inSocket.receiveSecure(inPacket);  // if remote is unicast //meu //meu
+	    	inSocket.receiveSecure(inPacket);  // if remote is unicast //meu //meu
 
             //for mulitcast
-            buffer = inSocket.receiveSecure(inPacket);
+            //inSocket.receiveSecure(inPacket);
 
             /* stor
              DatagramPacket inPacket = new DatagramPacket(buffer, buffer.length); //meu

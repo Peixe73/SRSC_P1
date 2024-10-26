@@ -5,10 +5,12 @@ import java.security.MessageDigest;
 import java.io.*;
 import java.util.*;
 
+import SecureTransmission.DSTPSocket;
+
 
 class TFTPserverRRQ extends Thread {
 
-	protected DatagramSocket sock;
+	protected DSTPSocket sock;
 	protected InetAddress host;
 	protected int port;
 	protected FileInputStream source;
@@ -21,7 +23,7 @@ class TFTPserverRRQ extends Thread {
 		try {
 			req = request;
 			//open new socket with random port num for tranfer
-			sock = new DatagramSocket();
+			sock = new DSTPSocket();
 			sock.setSoTimeout(1000);
 			fileName = request.fileName();
 

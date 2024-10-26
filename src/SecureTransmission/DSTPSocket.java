@@ -27,6 +27,7 @@ public class DSTPSocket extends DatagramSocket {
 	private Mac mac;
 	private int sequenceNumber = 0; // Used to track message sequence
 	private Map<Integer, Boolean> recvFrames;
+
 	// Constructor to initialize DSTPSocket and cryptographic parameters
 	public DSTPSocket() throws Exception {
 		constructor();
@@ -37,7 +38,7 @@ public class DSTPSocket extends DatagramSocket {
 		constructor();
 	}
 
-	private void constructor() throws Exception{
+	private void constructor() throws Exception {
 		System.out.println("start DSTP socket");
 		this.configMap = getConfig();
 		String encKey = configMap.get("SYMMETRIC_KEY");
@@ -56,98 +57,97 @@ public class DSTPSocket extends DatagramSocket {
 	}
 
 	// Secure send method
-	public void sendSecure(byte[] message, InetAddress address, int port) throws Exception {
+	public void sendSecure(DatagramPacket packet) throws Exception {
+		// Get the data, address, and port from the packet
+		byte[] message = packet.getData();
+		InetAddress address = packet.getAddress();
+		int port = packet.getPort();
+	
 		// Encrypt the message
 		initCipher(true);
 		byte[] encryptedMessage = cipher.doFinal(message);
-
-		//System.out.println("\n\n\n\n message = \n" + new String(message));
-
+	
 		// Create the sequence number (4 bytes) and increment it
 		byte[] sequenceBytes = intToByteArray(sequenceNumber++);
-
+	
 		// Combine the sequence number and the encrypted message
 		byte[] toSend = new byte[sequenceBytes.length + encryptedMessage.length];
 		System.arraycopy(sequenceBytes, 0, toSend, 0, sequenceBytes.length);
 		System.arraycopy(encryptedMessage, 0, toSend, sequenceBytes.length, encryptedMessage.length);
-
-		//System.out.println("\n\n\n\n\n encrypted message = \n " + new String(encryptedMessage));
-
+	
 		// Generate HMAC for the combined message
 		byte[] hmac = mac.doFinal(toSend);
-
-		System.out.println("hmac = " + new String(hmac));
-
+	
 		// Append the HMAC to the final packet
-		byte[] packet = new byte[toSend.length + hmac.length];
-		System.arraycopy(toSend, 0, packet, 0, toSend.length);
-		System.arraycopy(hmac, 0, packet, toSend.length, hmac.length);
-
-		// Send the packet
-		DatagramPacket datagramPacket = new DatagramPacket(packet, packet.length, address, port);
-
-		//System.out.println("packet len = " + datagramPacket.getLength());
-
-		super.send(datagramPacket);
-		//System.out.println("Sent: " + new String(datagramPacket.getData()));
+		byte[] packetData = new byte[toSend.length + hmac.length];
+		System.arraycopy(toSend, 0, packetData, 0, toSend.length);
+		System.arraycopy(hmac, 0, packetData, toSend.length, hmac.length);
+	
+		// Create a new DatagramPacket with the encrypted data, address, and port
+		DatagramPacket securePacket = new DatagramPacket(packetData, packetData.length, address, port);
+	
+		// Send the secure packet
+		super.send(securePacket);
+		System.out.println("Sent: " + new String(securePacket.getData()));
 	}
 
 	// Secure receive method
-	public byte[] receiveSecure(DatagramPacket packet) throws Exception {
+	public void receiveSecure(DatagramPacket packet) throws Exception {
 		super.receive(packet); // Receive the packet
 		//System.out.println("received packet in receiveSecure form super = "  + packet.getLength());
 
-		return receiveSecureAux(packet);
+		receiveSecureAux(packet);
 	}
 
-	public byte[] receiveSecureMulticast(DatagramPacket packet) throws Exception {
-		return receiveSecureAux(packet);
+	public void receiveSecureMulticast(DatagramPacket packet) throws Exception {
+		receiveSecureAux(packet);
 	}
 
-	private byte[] receiveSecureAux(DatagramPacket packet) throws Exception{
-		//System.out.println("received");
+	private void receiveSecureAux(DatagramPacket packet) throws Exception {
+		// System.out.println("received");
 
 		byte[] receivedData = packet.getData();
 		int receivedLength = packet.getLength();
 
-		//System.out.println("\n\n\n\n\n received data = \n " + new String(receivedData) + "\nreceived len = " + receivedLength);
+		System.out.println(
+				"\n\n\n\n\n received data = \n " + new String(receivedData) + "\nreceived len = " + receivedLength);
 
 		// Extract the sequence number (4 bytes)
 		byte[] receivedSeqNum = Arrays.copyOfRange(receivedData, 0, 4);
-		int receivedSeqNumInt = byteArrayToInt(receivedSeqNum); 
+		int receivedSeqNumInt = byteArrayToInt(receivedSeqNum);
 
-		if(!recvFrames.containsKey(receivedSeqNumInt)){
+		if (!recvFrames.containsKey(receivedSeqNumInt)) {
 
-		recvFrames.put(receivedSeqNumInt, true);
-		// Extract the HMAC (last N bytes)
-		int macLength = mac.getMacLength();
-		byte[] receivedHmac = Arrays.copyOfRange(receivedData, receivedLength - macLength, receivedLength);
+			recvFrames.put(receivedSeqNumInt, true);
+			// Extract the HMAC (last N bytes)
+			int macLength = mac.getMacLength();
+			byte[] receivedHmac = Arrays.copyOfRange(receivedData, receivedLength - macLength, receivedLength);
 
-		// Extract the encrypted message with sequence number
-		byte[] encryptedMessageWithSeq = Arrays.copyOfRange(receivedData, 0, receivedLength - macLength);
+			// Extract the encrypted message with sequence number
+			byte[] encryptedMessageWithSeq = Arrays.copyOfRange(receivedData, 0, receivedLength - macLength);
 
-		// Verify the HMAC
-		byte[] calculatedHmac = mac.doFinal(encryptedMessageWithSeq);
-		
-		//System.out.println("\nreceived Hmac= " + new String(receivedHmac));
-		//System.out.println("\ncalculated Hmac= " + new String(calculatedHmac));
+			// Verify the HMAC
+			byte[] calculatedHmac = mac.doFinal(encryptedMessageWithSeq);
 
+			// System.out.println("\nreceived Hmac= " + new String(receivedHmac));
+			// System.out.println("\ncalculated Hmac= " + new String(calculatedHmac));
 
-		if (!Arrays.equals(receivedHmac, calculatedHmac)) {
-			throw new SecurityException("Invalid HMAC: Message might have been tampered with.");
-		}
+			if (!Arrays.equals(receivedHmac, calculatedHmac)) {
+				throw new SecurityException("Invalid HMAC: Message might have been tampered with.");
+			}
 
-		// Decrypt the message
-		byte[] encryptedMessage = Arrays.copyOfRange(encryptedMessageWithSeq, 4, encryptedMessageWithSeq.length);
-		initCipher(false);
+			// Decrypt the message
+			byte[] encryptedMessage = Arrays.copyOfRange(encryptedMessageWithSeq, 4, encryptedMessageWithSeq.length);
+			initCipher(false);
 
-		sequenceNumber++; // se houver falhas idk
+			sequenceNumber++; // se houver falhas idk
 
-		return cipher.doFinal(encryptedMessage); // Return decrypted plaintext
-		}
+			byte[] decryptedMessage = cipher.doFinal(encryptedMessage);
 
-		System.out.println("repeated packet");
-		return null;
+			// Copy the decrypted message back into the packet's buffer
+			System.arraycopy(decryptedMessage, 0, packet.getData(), 0, decryptedMessage.length);
+			packet.setLength(decryptedMessage.length);
+		} else System.out.println("repeated packet");
 	}
 
 	// Helper method to convert int to byte array
@@ -185,37 +185,49 @@ public class DSTPSocket extends DatagramSocket {
 		switch (paramType) {
 			case "GCM": // usar o seqNumber to encrypt/disencrypt
 				params = getGCMParams();
-				if (encrypt) cipher.init(Cipher.ENCRYPT_MODE, encryptionKey, params);
-				else cipher.init(Cipher.DECRYPT_MODE, encryptionKey, params);
+				if (encrypt)
+					cipher.init(Cipher.ENCRYPT_MODE, encryptionKey, params);
+				else
+					cipher.init(Cipher.DECRYPT_MODE, encryptionKey, params);
 				break;
 
 			case "OFB":
 				params = getOFBParams();
-				if (encrypt) cipher.init(Cipher.ENCRYPT_MODE, encryptionKey, params);
-				else cipher.init(Cipher.DECRYPT_MODE, encryptionKey, params);
+				if (encrypt)
+					cipher.init(Cipher.ENCRYPT_MODE, encryptionKey, params);
+				else
+					cipher.init(Cipher.DECRYPT_MODE, encryptionKey, params);
 				break;
 
 			case "CTR":
 				params = getCTRParams();
-				if (encrypt) cipher.init(Cipher.ENCRYPT_MODE, encryptionKey, params);
-				else cipher.init(Cipher.DECRYPT_MODE, encryptionKey, params);
+				if (encrypt)
+					cipher.init(Cipher.ENCRYPT_MODE, encryptionKey, params);
+				else
+					cipher.init(Cipher.DECRYPT_MODE, encryptionKey, params);
 				break;
 
 			case "CBC":
 				params = getCBCParams();
-				if (encrypt) cipher.init(Cipher.ENCRYPT_MODE, encryptionKey, params);
-				else cipher.init(Cipher.DECRYPT_MODE, encryptionKey, params);
+				if (encrypt)
+					cipher.init(Cipher.ENCRYPT_MODE, encryptionKey, params);
+				else
+					cipher.init(Cipher.DECRYPT_MODE, encryptionKey, params);
 				break;
 
 			case "CFB":
 				params = getCFBarams();
-				if (encrypt) cipher.init(Cipher.ENCRYPT_MODE, encryptionKey, params);
-				else cipher.init(Cipher.DECRYPT_MODE, encryptionKey, params);
+				if (encrypt)
+					cipher.init(Cipher.ENCRYPT_MODE, encryptionKey, params);
+				else
+					cipher.init(Cipher.DECRYPT_MODE, encryptionKey, params);
 				break;
 
 			case "ECB":
-				if (encrypt) cipher.init(Cipher.ENCRYPT_MODE, encryptionKey);
-				else cipher.init(Cipher.DECRYPT_MODE, encryptionKey);
+				if (encrypt)
+					cipher.init(Cipher.ENCRYPT_MODE, encryptionKey);
+				else
+					cipher.init(Cipher.DECRYPT_MODE, encryptionKey);
 				break;
 
 			default:
@@ -252,40 +264,40 @@ public class DSTPSocket extends DatagramSocket {
 
 	private GCMParameterSpec getGCMParams() {
 		String rawIV = configMap.get("IV");
-		byte[] seqNumberByte =  ByteBuffer.allocate(4).putInt(sequenceNumber).array();
+		byte[] seqNumberByte = ByteBuffer.allocate(4).putInt(sequenceNumber).array();
 		byte[] iv = hexStringToByteArray(rawIV);
 
 		byte[] ivToUse = ByteBuffer.allocate(12).array();
 
-
-		//System.arraycopy(sequenceBytes, 0, toSend, 0, sequenceBytes.length);
-		//System.arraycopy(encryptedMessage, 0, toSend, sequenceBytes.length, encryptedMessage.length);
+		// System.arraycopy(sequenceBytes, 0, toSend, 0, sequenceBytes.length);
+		// System.arraycopy(encryptedMessage, 0, toSend, sequenceBytes.length,
+		// encryptedMessage.length);
 
 		System.arraycopy(seqNumberByte, 0, ivToUse, 0, seqNumberByte.length);
-		System.arraycopy(iv, 0, ivToUse, seqNumberByte.length+1, ivToUse.length - (seqNumberByte.length +1));
+		System.arraycopy(iv, 0, ivToUse, seqNumberByte.length + 1, ivToUse.length - (seqNumberByte.length + 1));
 
 		GCMParameterSpec gcmParameterSpec = new GCMParameterSpec(128, iv);
 		return gcmParameterSpec;
 	}
 
-	    private Map<String, String> getConfig() {
-        //neste metodo tenho de gerar a chave, e guarda-la no ficheiro
+	private Map<String, String> getConfig() {
+		// neste metodo tenho de gerar a chave, e guarda-la no ficheiro
 
-        Map<String, String> config = new HashMap<>();
-        File configFile = new File("SecureTransmission/cryptoConfig.txt");
-        try {
-            Scanner scanner = new Scanner(configFile);
-            while (scanner.hasNextLine()) {
-                String line = scanner.nextLine();
-                String[] parts = line.split(":");
-                config.put(parts[0].trim(), parts[1].trim());
-            }
-            scanner.close();
+		Map<String, String> config = new HashMap<>();
+		File configFile = new File("SecureTransmission/cryptoConfig.txt");
+		try {
+			Scanner scanner = new Scanner(configFile);
+			while (scanner.hasNextLine()) {
+				String line = scanner.nextLine();
+				String[] parts = line.split(":");
+				config.put(parts[0].trim(), parts[1].trim());
+			}
+			scanner.close();
 
-        } catch (FileNotFoundException e) {
-            e.printStackTrace();
-        }
+		} catch (FileNotFoundException e) {
+			e.printStackTrace();
+		}
 		System.out.println("Config = " + config);
-        return config;
-}
+		return config;
+	}
 }

@@ -4,18 +4,20 @@ import java.net.*;
 import java.io.*;
 import java.util.*;
 
+import SecureTransmission.DSTPSocket;
+
 
 class TFTPclientWRQ {
 	protected InetAddress server;
 	protected String fileName;
 	protected String dataMode;
-	public TFTPclientWRQ(InetAddress ip, String name, String mode) {
+	public TFTPclientWRQ(InetAddress ip, String name, String mode) throws Exception {
 		server = ip;
 		fileName = name;
 		dataMode = mode;
 		try {
 			// Create socket and open output file
-			DatagramSocket sock = new DatagramSocket();
+			DSTPSocket sock = new DSTPSocket();
 			sock.setSoTimeout(2000);
 			int timeoutLimit = 5;
 

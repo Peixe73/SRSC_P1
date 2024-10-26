@@ -4,14 +4,16 @@ import java.net.*;
 import java.io.*;
 import java.util.*;
 
+import SecureTransmission.DSTPSocket;
 import TFTP.TFTPServer.src.TFTPpacket;
 
 public class TFTPServer {
 
-	public static void main(String argv[]) {
+	public static void main(String argv[]) throws Exception {
 		try {
 			//use port 6973
-			DatagramSocket sock = new DatagramSocket(6973);
+			SocketAddress sa = new InetSocketAddress(6973);
+			DSTPSocket sock = new DSTPSocket(sa);
 			System.out.println("Server Ready.  Port:  " + sock.getLocalPort());
 
 			// Listen for requests

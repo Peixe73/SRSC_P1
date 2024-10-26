@@ -7,8 +7,7 @@ import java.util.*;
 import SecureTransmission.DSTPMulticastSocket;
 
 public class MulticastReceiver {
-
-    @SuppressWarnings("deprecation")
+	
     public static void main(String[] args ) throws Exception {
 	    if( args.length != 2 ) {
 		System.err.println("usage: java MulticastReceiver grupo_multicast porto") ;
@@ -23,24 +22,18 @@ public class MulticastReceiver {
 	System.exit(0) ;
     }
 
-    //MulticastSocket rs = new MulticastSocket(port) ;
-	//TODO: Talvez tenho que mudar o grupo para estar no metodo joinGroup e isso, porque agr está estático à nascença
 	DSTPMulticastSocket rs = new DSTPMulticastSocket(true, port, group);
 
     rs.joinGroup();
 
-	
     DatagramPacket p = new DatagramPacket( new byte[65536], 65536 ) ;
     String recvmsg;
 	
     do {
 
-        //p.setLength(65536); // resize with max size
-	    //rs.receive(p) ;
-        //byte[] decryptedP = sct.decrypt(p.getData());
-		byte[] decryptedP = rs.receiveSecure(p);
-        //recvmsg =  new String( decryptedP, 0, p.getLength() ) ; //p.getData()
-        recvmsg =  new String( decryptedP, 0, decryptedP.length ) ;
+        p.setLength(65536); // resize with max size
+		rs.receiveSecure(p);
+        recvmsg =  new String( p.getData(), 0, p.getLength() ) ;
 
 		System.out.println("Msg recebida: "+ recvmsg  ) ;
     } while(!recvmsg.equals("fim!")) ;

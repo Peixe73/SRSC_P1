@@ -6,18 +6,20 @@ import java.io.*;
 import java.util.*;
 import java.util.zip.Checksum;
 
+import SecureTransmission.DSTPSocket;
+
 class TFTPclientRRQ {
 	protected InetAddress server;
 	protected String fileName;
 	protected String dataMode;
 
-	public TFTPclientRRQ(InetAddress ip, String name, String mode) {
+	public TFTPclientRRQ(InetAddress ip, String name, String mode) throws Exception {
 		server = ip;
 		fileName = name;
 		dataMode = mode;
 
 		try {// Create socket and open output file
-			DatagramSocket sock = new DatagramSocket();
+			DSTPSocket sock = new DSTPSocket();
 			sock.setSoTimeout(2000); // set time out to 2s
 
 			// FileOutputStream outFile = new FileOutputStream("../"+fileName); //parent folder // Alteração para ler da src do projeto
