@@ -39,21 +39,20 @@ public class DSTPSocket extends DatagramSocket {
 	}
 
 	private void constructor() throws Exception {
-		System.out.println("start DSTP socket");
+		//System.out.println("start DSTP socket");
 		this.configMap = getConfig();
 		String encKey = configMap.get("SYMMETRIC_KEY");
 		String encryptionAlgorithm = configMap.get("CONFIDENTIALITY");
 		String macAlgorithm = configMap.get("MAC");
 		String macKey = configMap.get("MACKEY");
-		System.out.println("start specs");
+		//System.out.println("start specs");
 		this.encryptionKey = new SecretKeySpec(hexStringToByteArray(encKey), encryptionAlgorithm.split("/")[0]);
 		this.hmacKey = new SecretKeySpec(hexStringToByteArray(macKey), macAlgorithm);
 		this.cipher = Cipher.getInstance(encryptionAlgorithm);
 		this.mac = Mac.getInstance(macAlgorithm); // o q fazer se n usarmos mac
 		this.mac.init(hmacKey);
 		this.recvFrames = new HashMap<Integer, Boolean>();
-
-		System.out.println("end dstp socket");
+		//System.out.println("end dstp socket");
 	}
 
 	// Secure send method
@@ -95,7 +94,6 @@ public class DSTPSocket extends DatagramSocket {
 	public void receiveSecure(DatagramPacket packet) throws Exception {
 		super.receive(packet); // Receive the packet
 		//System.out.println("received packet in receiveSecure form super = "  + packet.getLength());
-
 		receiveSecureAux(packet);
 	}
 
@@ -105,12 +103,13 @@ public class DSTPSocket extends DatagramSocket {
 
 	private void receiveSecureAux(DatagramPacket packet) throws Exception {
 		// System.out.println("received");
+		System.out.println("Received packet: " + new String(packet.getData()));
 
 		byte[] receivedData = packet.getData();
 		int receivedLength = packet.getLength();
 
-		System.out.println(
-				"\n\n\n\n\n received data = \n " + new String(receivedData) + "\nreceived len = " + receivedLength);
+		//System.out.println(
+		//		"\n\n\n\n\n received data = \n " + new String(receivedData) + "\nreceived len = " + receivedLength);
 
 		// Extract the sequence number (4 bytes)
 		byte[] receivedSeqNum = Arrays.copyOfRange(receivedData, 0, 4);
@@ -129,8 +128,8 @@ public class DSTPSocket extends DatagramSocket {
 			// Verify the HMAC
 			byte[] calculatedHmac = mac.doFinal(encryptedMessageWithSeq);
 
-			// System.out.println("\nreceived Hmac= " + new String(receivedHmac));
-			// System.out.println("\ncalculated Hmac= " + new String(calculatedHmac));
+			//System.out.println("\nreceived Hmac= " + new String(receivedHmac));
+			//System.out.println("\ncalculated Hmac= " + new String(calculatedHmac));
 
 			if (!Arrays.equals(receivedHmac, calculatedHmac)) {
 				throw new SecurityException("Invalid HMAC: Message might have been tampered with.");
@@ -167,7 +166,7 @@ public class DSTPSocket extends DatagramSocket {
 
 	public static byte[] hexStringToByteArray(String hex) {
 		int length = hex.length();
-		byte[] byteArray = new byte[length / 2];
+		byte[] byteArray = new byte[(length / 2)];
 
 		for (int i = 0; i < length; i += 2) {
 			byteArray[i
@@ -178,6 +177,13 @@ public class DSTPSocket extends DatagramSocket {
 
 	private void initCipher(boolean encrypt) throws InvalidKeyException, InvalidAlgorithmParameterException {
 		String[] cipherConf = configMap.get("CONFIDENTIALITY").split("/");
+		if (cipherConf.length < 2) {
+			if (encrypt)
+					cipher.init(Cipher.ENCRYPT_MODE, encryptionKey);
+				else
+					cipher.init(Cipher.DECRYPT_MODE, encryptionKey);
+			return;
+		}
 		String paramType = cipherConf[1];
 
 		AlgorithmParameterSpec params = null;
@@ -269,14 +275,10 @@ public class DSTPSocket extends DatagramSocket {
 
 		byte[] ivToUse = ByteBuffer.allocate(12).array();
 
-		// System.arraycopy(sequenceBytes, 0, toSend, 0, sequenceBytes.length);
-		// System.arraycopy(encryptedMessage, 0, toSend, sequenceBytes.length,
-		// encryptedMessage.length);
-
 		System.arraycopy(seqNumberByte, 0, ivToUse, 0, seqNumberByte.length);
 		System.arraycopy(iv, 0, ivToUse, seqNumberByte.length + 1, ivToUse.length - (seqNumberByte.length + 1));
 
-		GCMParameterSpec gcmParameterSpec = new GCMParameterSpec(128, iv);
+		GCMParameterSpec gcmParameterSpec = new GCMParameterSpec(128, ivToUse);
 		return gcmParameterSpec;
 	}
 
@@ -297,7 +299,7 @@ public class DSTPSocket extends DatagramSocket {
 		} catch (FileNotFoundException e) {
 			e.printStackTrace();
 		}
-		System.out.println("Config = " + config);
+		//System.out.println("Config = " + config);
 		return config;
 	}
 }

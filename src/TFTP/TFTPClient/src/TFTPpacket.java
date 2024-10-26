@@ -63,6 +63,7 @@ public class TFTPpacket {
     //receive data and put them into in.message
     DatagramPacket inPak = new DatagramPacket(in.message,in.length);
     sock.receiveSecure(inPak); 
+	//System.out.println("receive :" + new String(inPak.getData()));
     
     //Check the opcode in message, then cast the message into the corresponding type
     switch (in.get(0)) {
@@ -92,7 +93,7 @@ public class TFTPpacket {
   
   //Method to send packet
   public void send(InetAddress ip, int port, DSTPSocket s) throws Exception {
-	System.out.println("send :"+ new String(message));
+	//System.out.println("send :"+ new String(message));
     s.sendSecure(new DatagramPacket(message,length,ip,port));
   }
 

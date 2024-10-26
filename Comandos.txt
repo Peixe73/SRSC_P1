@@ -13,7 +13,7 @@ java StreamingService/hjUDPProxy/hjUDPproxy.java 224.2.2.2:9000  127.0.0.1:8888
 java StreamingService/hjUDPProxy/hjUDPproxy.java 127.0.0.1:10000 127.0.0.1:8888
 
 #TFTP tem de ser no sitio da classe
-java TFTP.TFTPClient.src.TFTPClient 127.0.0.1 R PinguSmall.jpg
+java TFTP.TFTPClient.src.TFTPClient 127.0.0.1 R PinguSmall.png
 java TFTP.TFTPClient.src.TFTPClient 127.0.0.1 R server1.jpg
 java TFTP.TFTPClient.src.TFTPClient 127.0.0.1 R server2.txt netascii
 java TFTP.TFTPClient.src.TFTPClient 127.0.0.1 W client1.jpg
