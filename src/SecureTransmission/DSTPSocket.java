@@ -61,7 +61,7 @@ public class DSTPSocket extends DatagramSocket {
 		initCipher(true);
 		byte[] encryptedMessage = cipher.doFinal(message);
 
-		System.out.println("\n\n\n\n message = \n" + new String(message));
+		//System.out.println("\n\n\n\n message = \n" + new String(message));
 
 		// Create the sequence number (4 bytes) and increment it
 		byte[] sequenceBytes = intToByteArray(sequenceNumber++);

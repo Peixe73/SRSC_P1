@@ -85,10 +85,6 @@ if (args.length != 2)
             //for mulitcast
             buffer = inSocket.receiveSecure(inPacket);
 
-            System.out.println(" buffer = " + new String(buffer));
-
-            System.out.println(" \n\n\n\n buffer.len = " + buffer.length);
-
             /* stor
              DatagramPacket inPacket = new DatagramPacket(buffer, buffer.length); //meu
 
@@ -104,10 +100,13 @@ if (args.length != 2)
             //countframes++;
             //System.out.println(":"+countframes);           // debug	    
             //System.out.print(":");           // debug
+
+                System.out.println(" inPacketlen = " + inPacket.getLength());
+                System.out.println(" buffer = " + buffer.length);
+
             for (SocketAddress outSocketAddress : outSocketAddressSet) 
 		{
-                        System.out.println("\n\n\n\n\n\n  outSocketAdr = " + outSocketAddress.toString() + " \n\n\n\n\n\n");
-                outSocket.send(new DatagramPacket(buffer, buffer.length, outSocketAddress));
+                outSocket.send(new DatagramPacket(buffer, 1316, outSocketAddress));
             }
         }
     }

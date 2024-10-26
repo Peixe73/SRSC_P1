@@ -55,7 +55,11 @@ class hjStreamServer {
 
 			g.readFully(buff, 0, size); //used to be size
 
-			System.out.println("size = " + size);
+			System.out.println("size = " + buff.length);
+
+			byte[] toSend = new byte[size];
+
+			System.arraycopy(toSend, 0, buff, 0, size);
 
 			//p.setData(sct.encrypt(buff), 0, size ); // mine
 
@@ -67,7 +71,7 @@ class hjStreamServer {
 			//Thread.sleep( Math.max(0, ((time-q0)-(t-t0))/1000000) );
 
 			//para multicast
-			ms.sendSecure(buff, addr.getPort());
+			ms.sendSecure(toSend, addr.getPort());
 			//ms.sendSecure(buff, addr.getPort());
 
 			//para unicast
