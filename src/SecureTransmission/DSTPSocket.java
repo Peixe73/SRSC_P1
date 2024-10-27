@@ -9,6 +9,8 @@ import java.net.InetAddress;
 import java.util.Arrays;
 import java.security.InvalidAlgorithmParameterException;
 import java.security.InvalidKeyException;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.spec.AlgorithmParameterSpec;
 import java.util.Map;
 import java.util.HashMap;
@@ -23,8 +25,10 @@ public class DSTPSocket extends DatagramSocket {
 	private Map<String, String> configMap;
 	private SecretKeySpec encryptionKey;
 	private SecretKeySpec hmacKey;
+	private String integrity;
 	private Cipher cipher;
 	private Mac mac;
+	private MessageDigest digest;
 	private int sequenceNumber = 0; // Used to track message sequence
 	private Map<Integer, Boolean> recvFrames;
 
@@ -39,20 +43,31 @@ public class DSTPSocket extends DatagramSocket {
 	}
 
 	private void constructor() throws Exception {
-		//System.out.println("start DSTP socket");
+		// System.out.println("start DSTP socket");
 		this.configMap = getConfig();
 		String encKey = configMap.get("SYMMETRIC_KEY");
 		String encryptionAlgorithm = configMap.get("CONFIDENTIALITY");
-		String macAlgorithm = configMap.get("MAC");
-		String macKey = configMap.get("MACKEY");
-		//System.out.println("start specs");
+		integrity = configMap.get("INTEGRITY");
+		if (integrity.equals("HMAC")) {
+			String macAlgorithm = configMap.get("MAC");
+			String macKey = configMap.get("MACKEY");
+			this.hmacKey = new SecretKeySpec(hexStringToByteArray(macKey), macAlgorithm);
+			this.mac = Mac.getInstance(macAlgorithm);
+			this.mac.init(hmacKey);
+		} else if (integrity.equals("H")) {
+			try {
+				String HAlgorithm = configMap.get("H");
+				digest = MessageDigest.getInstance(HAlgorithm);
+				System.out.println("Hash: " + HAlgorithm);
+			} catch (NoSuchAlgorithmException e) {
+				throw new RuntimeException(e);
+			}
+		}
+		// System.out.println("start specs");
 		this.encryptionKey = new SecretKeySpec(hexStringToByteArray(encKey), encryptionAlgorithm.split("/")[0]);
-		this.hmacKey = new SecretKeySpec(hexStringToByteArray(macKey), macAlgorithm);
 		this.cipher = Cipher.getInstance(encryptionAlgorithm);
-		this.mac = Mac.getInstance(macAlgorithm); // o q fazer se n usarmos mac
-		this.mac.init(hmacKey);
 		this.recvFrames = new HashMap<Integer, Boolean>();
-		//System.out.println("end dstp socket");
+		// System.out.println("end dstp socket");
 	}
 
 	// Secure send method
@@ -61,30 +76,38 @@ public class DSTPSocket extends DatagramSocket {
 		byte[] message = packet.getData();
 		InetAddress address = packet.getAddress();
 		int port = packet.getPort();
-	
+
 		// Encrypt the message
 		initCipher(true);
 		byte[] encryptedMessage = cipher.doFinal(message);
-	
+
 		// Create the sequence number (4 bytes) and increment it
 		byte[] sequenceBytes = intToByteArray(sequenceNumber++);
-	
+
 		// Combine the sequence number and the encrypted message
 		byte[] toSend = new byte[sequenceBytes.length + encryptedMessage.length];
 		System.arraycopy(sequenceBytes, 0, toSend, 0, sequenceBytes.length);
 		System.arraycopy(encryptedMessage, 0, toSend, sequenceBytes.length, encryptedMessage.length);
-	
-		// Generate HMAC for the combined message
-		byte[] hmac = mac.doFinal(toSend);
-	
-		// Append the HMAC to the final packet
-		byte[] packetData = new byte[toSend.length + hmac.length];
-		System.arraycopy(toSend, 0, packetData, 0, toSend.length);
-		System.arraycopy(hmac, 0, packetData, toSend.length, hmac.length);
-	
+
+		byte[] integrityData;
+		if (integrity.equals("HMAC")) {
+			// Generate HMAC for the combined message
+			integrityData = mac.doFinal(toSend);
+		} else if (integrity.equals("H")) {
+			// Calculate hash using the configured hashing algorithm
+			integrityData = digest.digest(toSend);
+		} else {
+			throw new IllegalArgumentException("Unknown integrity method.");
+		}
+		
+		 // Append the integrity data (HMAC or hash) to the final packet
+		 byte[] packetData = new byte[toSend.length + integrityData.length];
+		 System.arraycopy(toSend, 0, packetData, 0, toSend.length);
+		 System.arraycopy(integrityData, 0, packetData, toSend.length, integrityData.length);
+
 		// Create a new DatagramPacket with the encrypted data, address, and port
 		DatagramPacket securePacket = new DatagramPacket(packetData, packetData.length, address, port);
-	
+
 		// Send the secure packet
 		super.send(securePacket);
 		System.out.println("Sent: " + new String(securePacket.getData()));
@@ -94,7 +117,8 @@ public class DSTPSocket extends DatagramSocket {
 	// Secure receive method
 	public void receiveSecure(DatagramPacket packet) throws Exception {
 		super.receive(packet); // Receive the packet
-		//System.out.println("received packet in receiveSecure form super = "  + packet.getLength());
+		// System.out.println("received packet in receiveSecure form super = " +
+		// packet.getLength());
 		receiveSecureAux(packet);
 	}
 
@@ -111,8 +135,9 @@ public class DSTPSocket extends DatagramSocket {
 		byte[] receivedData = packet.getData();
 		int receivedLength = packet.getLength();
 
-		//System.out.println(
-		//		"\n\n\n\n\n received data = \n " + new String(receivedData) + "\nreceived len = " + receivedLength);
+		// System.out.println(
+		// "\n\n\n\n\n received data = \n " + new String(receivedData) + "\nreceived len
+		// = " + receivedLength);
 
 		// Extract the sequence number (4 bytes)
 		byte[] receivedSeqNum = Arrays.copyOfRange(receivedData, 0, 4);
@@ -121,24 +146,31 @@ public class DSTPSocket extends DatagramSocket {
 		if (!recvFrames.containsKey(receivedSeqNumInt)) {
 
 			recvFrames.put(receivedSeqNumInt, true);
-			// Extract the HMAC (last N bytes)
-			int macLength = mac.getMacLength();
-			byte[] receivedHmac = Arrays.copyOfRange(receivedData, receivedLength - macLength, receivedLength);
+		
+			int integrityLength = (integrity.equals("HMAC")) ? mac.getMacLength() : digest.getDigestLength();
+       		byte[] receivedIntegrityData = Arrays.copyOfRange(receivedData, receivedLength - integrityLength, receivedLength);
 
 			// Extract the encrypted message with sequence number
-			byte[] encryptedMessageWithSeq = Arrays.copyOfRange(receivedData, 0, receivedLength - macLength);
-
+			byte[] encryptedMessageWithSeq = Arrays.copyOfRange(receivedData, 0, receivedLength - integrityLength);
 
 			System.out.println(" encMsgWSeq = " + new String(encryptedMessageWithSeq));
 			System.out.println(" encMsgWSeq len = " + encryptedMessageWithSeq.length);
-			// Verify the HMAC
-			byte[] calculatedHmac = mac.doFinal(encryptedMessageWithSeq);
 
-			//System.out.println("\nreceived Hmac= " + new String(receivedHmac));
-			//System.out.println("\ncalculated Hmac= " + new String(calculatedHmac));
+			// Verify integrity based on the selected method
+			byte[] calculatedIntegrityData;
+			if (integrity.equals("HMAC")) {
+				calculatedIntegrityData = mac.doFinal(encryptedMessageWithSeq);
+			} else if (integrity.equals("H")) {
+				calculatedIntegrityData = digest.digest(encryptedMessageWithSeq);
+			} else {
+				throw new IllegalArgumentException("Unknown integrity method.");
+			}
 
-			if (!Arrays.equals(receivedHmac, calculatedHmac)) {
-				throw new SecurityException("Invalid HMAC: Message might have been tampered with.");
+			// System.out.println("\nreceived H or HMAC = " + new String(receivedIntegrityData));
+			// System.out.println("\ncalculated H or HMAC = " + new String(calculatedIntegrityData));
+
+			if (!Arrays.equals(receivedIntegrityData, calculatedIntegrityData)) {
+				throw new SecurityException("Invalid H or HMAC: Message might have been tampered with.");
 			}
 
 			// Decrypt the message
@@ -152,8 +184,9 @@ public class DSTPSocket extends DatagramSocket {
 			// Copy the decrypted message back into the packet's buffer
 			System.arraycopy(decryptedMessage, 0, packet.getData(), 0, decryptedMessage.length);
 			packet.setLength(decryptedMessage.length);
-;
-		} else System.out.println("repeated packet");
+			;
+		} else
+			System.out.println("repeated packet");
 	}
 
 	// Helper method to convert int to byte array
@@ -186,9 +219,9 @@ public class DSTPSocket extends DatagramSocket {
 		String[] cipherConf = configMap.get("CONFIDENTIALITY").split("/");
 		if (cipherConf.length < 2) {
 			if (encrypt)
-					cipher.init(Cipher.ENCRYPT_MODE, encryptionKey);
-				else
-					cipher.init(Cipher.DECRYPT_MODE, encryptionKey);
+				cipher.init(Cipher.ENCRYPT_MODE, encryptionKey);
+			else
+				cipher.init(Cipher.DECRYPT_MODE, encryptionKey);
 			return;
 		}
 		String paramType = cipherConf[1];
@@ -306,7 +339,7 @@ public class DSTPSocket extends DatagramSocket {
 		} catch (FileNotFoundException e) {
 			e.printStackTrace();
 		}
-		//System.out.println("Config = " + config);
+		// System.out.println("Config = " + config);
 		return config;
 	}
 }
