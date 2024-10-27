@@ -61,6 +61,8 @@ class TFTPserverRRQ extends Thread {
 					TFTPdata outPak = new TFTPdata(blkNum, source);
 					/*System.out.println("send block no. " + outPak.blockNumber()); */
 					bytesRead = outPak.getLength();
+
+					System.out.println(" bytes to read in server RRQ " + bytesRead);
 					/*System.out.println("bytes sent:  " + bytesRead);*/
 					outPak.send(host, port, sock);
 					/*System.out.println("current op code  " + outPak.get(0)); */

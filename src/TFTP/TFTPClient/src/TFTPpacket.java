@@ -22,7 +22,7 @@ public class TFTPpacket {
 
   // TFTP constants
   public static int tftpPort = 69;
-  public static int maxTftpPakLen=516;
+  public static int maxTftpPakLen=1000; //era 516
   public static int maxTftpData=512;
 
   // Tftp opcodes
@@ -236,6 +236,8 @@ protected TFTPread() {}
 public TFTPread(String filename, String dataMode) {
 	length=2+filename.length()+1+dataMode.length()+1;
 	  message = new byte[length];
+
+    System.out.println("\n\n\n\n msg len from TFTPpacket = " + length + " \n\n\n\n");
 
 	  put(opOffset,tftpRRQ);
 	  put(fileOffset,filename,(byte)0);

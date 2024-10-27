@@ -88,6 +88,7 @@ public class DSTPSocket extends DatagramSocket {
 		// Send the secure packet
 		super.send(securePacket);
 		System.out.println("Sent: " + new String(securePacket.getData()));
+		System.out.println("Sent packet len =  " + securePacket.getLength());
 	}
 
 	// Secure receive method
@@ -104,6 +105,8 @@ public class DSTPSocket extends DatagramSocket {
 	private void receiveSecureAux(DatagramPacket packet) throws Exception {
 		// System.out.println("received");
 		System.out.println("Received packet: " + new String(packet.getData()));
+
+		System.out.println(" Received data len = " + packet.getData().length);
 
 		byte[] receivedData = packet.getData();
 		int receivedLength = packet.getLength();
@@ -125,6 +128,9 @@ public class DSTPSocket extends DatagramSocket {
 			// Extract the encrypted message with sequence number
 			byte[] encryptedMessageWithSeq = Arrays.copyOfRange(receivedData, 0, receivedLength - macLength);
 
+
+			System.out.println(" encMsgWSeq = " + new String(encryptedMessageWithSeq));
+			System.out.println(" encMsgWSeq len = " + encryptedMessageWithSeq.length);
 			// Verify the HMAC
 			byte[] calculatedHmac = mac.doFinal(encryptedMessageWithSeq);
 
@@ -146,6 +152,7 @@ public class DSTPSocket extends DatagramSocket {
 			// Copy the decrypted message back into the packet's buffer
 			System.arraycopy(decryptedMessage, 0, packet.getData(), 0, decryptedMessage.length);
 			packet.setLength(decryptedMessage.length);
+;
 		} else System.out.println("repeated packet");
 	}
 

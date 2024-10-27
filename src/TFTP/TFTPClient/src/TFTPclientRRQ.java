@@ -35,11 +35,13 @@ class TFTPclientRRQ {
 			int testloss = 1; // test only
 
 			// Process the transfer
-			System.out.println("Downloading");
+			System.out.println("Downloading in TFTPclientRRQ");
 			for (int blkNum = 1, bytesOut = 512; bytesOut == 512; blkNum++) {
 				while (timeoutLimit != 0) {
 					try {
 						TFTPpacket inPak = TFTPpacket.receive(sock);
+
+						System.out.println(" inPack size = " + inPak.length);
 						//check packet type
 						if (inPak instanceof TFTPerror) {
 							TFTPerror p = (TFTPerror) inPak;
