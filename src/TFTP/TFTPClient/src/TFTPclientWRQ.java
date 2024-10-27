@@ -21,7 +21,6 @@ class TFTPclientWRQ {
 			sock.setSoTimeout(2000);
 			int timeoutLimit = 5;
 
-			//FileInputStream source = new FileInputStream("../"+fileName); // alteração para ler da src
 			FileInputStream source = new FileInputStream("../src/TFTP/TFTPClient/"+fileName);
 
 			// Send request to server
@@ -42,14 +41,15 @@ class TFTPclientWRQ {
 				throw new TftpException(Rsp.message());
 			}
 
-			int bytesRead = TFTPpacket.maxTftpPakLen;
+			int bytesRead = TFTPpacket.maxTftpData + 4;
 
 			// Process the transfer
 
-			for (int blkNum = 1; bytesRead == TFTPpacket.maxTftpPakLen; blkNum++) {
+			for (int blkNum = 1; bytesRead == TFTPpacket.maxTftpData + 4; blkNum++) { //era ==
 				TFTPdata outPak = new TFTPdata(blkNum, source);
 				/*System.out.println("block no. " + outPak.blockNumber());*/
 				bytesRead = outPak.getLength();
+
 				outPak.send(server, port, sock); // send the packet
 				
 				//visual effect to user

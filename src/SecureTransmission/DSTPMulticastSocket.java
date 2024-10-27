@@ -40,7 +40,6 @@ public class DSTPMulticastSocket extends DSTPSocket {
     public void receiveSecure(DatagramPacket packet) throws Exception {
         multicastSocket.receive(packet);  // Receive the multicast packet
 		receiveSecureMulticast(packet);
-		//System.out.println("Packet received. Length: " + packet.getLength());
     }
 
 }

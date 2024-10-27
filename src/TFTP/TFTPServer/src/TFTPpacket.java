@@ -1,4 +1,4 @@
-package TFTP.TFTPServer.src;
+ package TFTP.TFTPServer.src;
 
 import java.net.*;
 import java.io.*;
@@ -22,7 +22,8 @@ public class TFTPpacket {
 
   // TFTP constants
   public static int tftpPort = 69;
-  public static int maxTftpPakLen=1200;//516
+  public static int maxTftpPakLen=516;
+  public static int maxTftpPakLenRcv=1000;
   public static int maxTftpData=512;
 
   // Tftp opcodes
@@ -57,13 +58,17 @@ public class TFTPpacket {
     length=maxTftpPakLen; 
   } 
 
+  private TFTPpacket(int len){
+    message = new byte[len];
+    length = len;
+  }
+
   // Methods to receive packet and convert it to yhe right type(data/ack/read/...)
   public static TFTPpacket receive(DSTPSocket sock) throws Exception {
-    TFTPpacket in=new TFTPpacket(), retPak=new TFTPpacket();
+    TFTPpacket in=new TFTPpacket(maxTftpPakLenRcv), retPak=new TFTPpacket(maxTftpPakLenRcv);
     //receive data and put them into in.message
-    DatagramPacket inPak = new DatagramPacket(in.message,in.length);
+    DatagramPacket inPak = new DatagramPacket(in.message,in.message.length);
     sock.receiveSecure(inPak); 
-	//System.out.println("receive : " + new String(inPak.getData()));
     
     //Check the opcode in message, then cast the message into the corresponding type
     switch (in.get(0)) {
@@ -84,11 +89,7 @@ public class TFTPpacket {
         break;
     }
     retPak.message=in.message;
-    System.out.println("retPak msg = -----------------------------------------------------------" + new String(retPak.message) + " \n\n\n\n ");
-
     retPak.length=inPak.getLength();
-    System.out.println("\n\n\n inPack getLen = " + inPak.getLength());
-
     retPak.host=inPak.getAddress();
     retPak.port=inPak.getPort();
 
@@ -97,8 +98,6 @@ public class TFTPpacket {
   
   //Method to send packet
   public void send(InetAddress ip, int port, DSTPSocket s) throws Exception {
-	//System.out.println("send :"+ new String(message));
-  System.out.println("msg len in TFTP packet server = " + message.length + " bfr send Secure");
     s.sendSecure(new DatagramPacket(message,length,ip,port));
   }
 
@@ -241,8 +240,6 @@ protected TFTPread() {}
 public TFTPread(String filename, String dataMode) {
 	length=2+filename.length()+1+dataMode.length()+1;
 	  message = new byte[length];
-
-    System.out.println("\n\n\n\n msg len from TFTPpacket = " + length + " \n\n\n\n");
 
 	  put(opOffset,tftpRRQ);
 	  put(fileOffset,filename,(byte)0);

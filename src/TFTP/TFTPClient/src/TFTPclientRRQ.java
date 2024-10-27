@@ -22,7 +22,6 @@ class TFTPclientRRQ {
 			DSTPSocket sock = new DSTPSocket();
 			sock.setSoTimeout(2000); // set time out to 2s
 
-			// FileOutputStream outFile = new FileOutputStream("../"+fileName); //parent folder // Alteração para ler da src do projeto
 			FileOutputStream outFile = new FileOutputStream("../src/TFTP/TFTPClient/"+fileName); //parent folder
 			// Send request to server
 			TFTPread reqPak = new TFTPread(fileName, dataMode);
@@ -36,12 +35,10 @@ class TFTPclientRRQ {
 
 			// Process the transfer
 			System.out.println("Downloading in TFTPclientRRQ");
-			for (int blkNum = 1, bytesOut = 512; bytesOut == 512; blkNum++) {
+			for (int blkNum = 1, bytesOut = TFTPpacket.maxTftpPakLen-4; bytesOut == TFTPpacket.maxTftpPakLen-4; blkNum++) {//era 512 em vez de 1000 bytesOut == TFTPpacket.maxTftpPakLen
 				while (timeoutLimit != 0) {
 					try {
 						TFTPpacket inPak = TFTPpacket.receive(sock);
-
-						System.out.println(" inPack size = " + inPak.length);
 						//check packet type
 						if (inPak instanceof TFTPerror) {
 							TFTPerror p = (TFTPerror) inPak;
@@ -72,6 +69,7 @@ class TFTPclientRRQ {
 							}
 							// everything is fine then write to the file
 							bytesOut = p.write(outFile);
+
 							// send ack to the server
 							ack = new TFTPack(blkNum);
 							ack.send(newIP, newPort, sock);

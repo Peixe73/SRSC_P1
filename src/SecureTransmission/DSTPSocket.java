@@ -45,7 +45,6 @@ public class DSTPSocket extends DatagramSocket {
 	}
 
 	private void constructor() throws Exception {
-		// System.out.println("start DSTP socket");
 		Security.addProvider(new BouncyCastleProvider());
 		this.configMap = getConfig();
 		String encKey = configMap.get("SYMMETRIC_KEY");
@@ -61,16 +60,13 @@ public class DSTPSocket extends DatagramSocket {
 			try {
 				String HAlgorithm = configMap.get("H");
 				digest = MessageDigest.getInstance(HAlgorithm);
-				System.out.println("Hash: " + HAlgorithm);
 			} catch (NoSuchAlgorithmException e) {
 				throw new RuntimeException(e);
 			}
 		}
-		// System.out.println("start specs");
 		this.encryptionKey = new SecretKeySpec(hexStringToByteArray(encKey), encryptionAlgorithm.split("/")[0]);
 		this.cipher = Cipher.getInstance(encryptionAlgorithm, "BC");
 		this.recvFrames = new HashMap<Integer, Boolean>();
-		// System.out.println("end dstp socket");
 	}
 
 	// Secure send method
@@ -113,15 +109,11 @@ public class DSTPSocket extends DatagramSocket {
 
 		// Send the secure packet
 		super.send(securePacket);
-		System.out.println("Sent: " + new String(securePacket.getData()));
-		System.out.println("Sent packet len =  " + securePacket.getLength());
 	}
 
 	// Secure receive method
 	public void receiveSecure(DatagramPacket packet) throws Exception {
 		super.receive(packet); // Receive the packet
-		// System.out.println("received packet in receiveSecure form super = " +
-		// packet.getLength());
 		receiveSecureAux(packet);
 	}
 
@@ -130,17 +122,8 @@ public class DSTPSocket extends DatagramSocket {
 	}
 
 	private void receiveSecureAux(DatagramPacket packet) throws Exception {
-		// System.out.println("received");
-		System.out.println("Received packet: " + new String(packet.getData()));
-
-		System.out.println(" Received data len = " + packet.getData().length);
-
 		byte[] receivedData = packet.getData();
 		int receivedLength = packet.getLength();
-
-		// System.out.println(
-		// "\n\n\n\n\n received data = \n " + new String(receivedData) + "\nreceived len
-		// = " + receivedLength);
 
 		// Extract the sequence number (4 bytes)
 		byte[] receivedSeqNum = Arrays.copyOfRange(receivedData, 0, 4);
@@ -156,9 +139,6 @@ public class DSTPSocket extends DatagramSocket {
 			// Extract the encrypted message with sequence number
 			byte[] encryptedMessageWithSeq = Arrays.copyOfRange(receivedData, 0, receivedLength - integrityLength);
 
-			System.out.println(" encMsgWSeq = " + new String(encryptedMessageWithSeq));
-			System.out.println(" encMsgWSeq len = " + encryptedMessageWithSeq.length);
-
 			// Verify integrity based on the selected method
 			byte[] calculatedIntegrityData;
 			if (integrity.equals("HMAC")) {
@@ -168,9 +148,6 @@ public class DSTPSocket extends DatagramSocket {
 			} else {
 				throw new IllegalArgumentException("Unknown integrity method.");
 			}
-
-			// System.out.println("\nreceived H or HMAC = " + new String(receivedIntegrityData));
-			// System.out.println("\ncalculated H or HMAC = " + new String(calculatedIntegrityData));
 
 			if (!Arrays.equals(receivedIntegrityData, calculatedIntegrityData)) {
 				throw new SecurityException("Invalid H or HMAC: Message might have been tampered with.");
@@ -187,7 +164,6 @@ public class DSTPSocket extends DatagramSocket {
 			// Copy the decrypted message back into the packet's buffer
 			System.arraycopy(decryptedMessage, 0, packet.getData(), 0, decryptedMessage.length);
 			packet.setLength(decryptedMessage.length);
-			;
 		} else
 			System.out.println("repeated packet");
 	}
@@ -280,7 +256,7 @@ public class DSTPSocket extends DatagramSocket {
 				break;
 
 			default:
-				System.out.println("FUC");
+				System.out.println("Invalid cipher mode");
 				break;
 		}
 
@@ -342,7 +318,6 @@ public class DSTPSocket extends DatagramSocket {
 		} catch (FileNotFoundException e) {
 			e.printStackTrace();
 		}
-		// System.out.println("Config = " + config);
 		return config;
 	}
 }

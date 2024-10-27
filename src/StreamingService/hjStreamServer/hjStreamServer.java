@@ -31,7 +31,7 @@ class hjStreamServer {
 		int count = 0;
 		long time;
 		DataInputStream g = new DataInputStream(new FileInputStream(args[0]));
-		byte[] buff = new byte[4 * 1024]; // 65000
+		byte[] buff = new byte[4 * 1024];
 		InetSocketAddress addr = new InetSocketAddress(args[1], Integer.parseInt(args[2]));
 		
 		// para unicast
@@ -51,16 +51,14 @@ class hjStreamServer {
 				q0 = time; // tempo de referencia no stream
 			count += 1;
 			g.readFully(buff, 0, size); // used to be size
-			System.out.println("size = " + buff.length);
 			p.setData(buff, 0, size);
 			p.setSocketAddress(addr);
 			long t = System.nanoTime();
 			Thread.sleep(Math.max(0, ((time - q0) - (t - t0)) / 1000000));
 			s.sendSecure(p);
-			// System.out.print( "." );
-			System.out.println("count = " + count);
 			if (count == Integer.parseInt(args[3]))
 				break;
+			//System.out.print( "." );
 		}
 
 		System.out.println("\nEND ! packets with frames sent: " + count);

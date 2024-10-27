@@ -8,7 +8,6 @@ public class CheckSum {
 	static String getChecksum(String fileName) {
 		StringBuffer sb = new StringBuffer("");
 		try {
-			//String datafile = fileName;// para usar com src
 			String datafile = "../src/TFTP/TFTPServer/src/"+fileName;
 			//use SHA-256 to calculate hash checksum
 			MessageDigest md = MessageDigest.getInstance("SHA-256");

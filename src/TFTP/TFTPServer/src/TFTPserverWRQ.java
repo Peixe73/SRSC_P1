@@ -31,7 +31,6 @@ class TFTPserverWRQ extends Thread {
 			port = request.getPort();
 			fileName = request.fileName();
 			//create file object in parent folder
-			//saveFile = new File("../"+fileName); //alteração para a src
 			saveFile = new File("../src/TFTP/TFTPServer/"+fileName);
 
 			if (!saveFile.exists()) {
@@ -59,7 +58,7 @@ class TFTPserverWRQ extends Thread {
 		// handle write request
 		if (req instanceof TFTPwrite) {
 			try {
-				for (int blkNum = 1, bytesOut = 512; bytesOut == 512; blkNum++) {
+				for (int blkNum = 1, bytesOut = TFTPpacket.maxTftpPakLen - 4; bytesOut == TFTPpacket.maxTftpPakLen - 4; blkNum++) {//era 512 em vez de 1200
 					while (timeoutLimit != 0) {
 						try {
 							TFTPpacket inPak = TFTPpacket.receive(sock); 

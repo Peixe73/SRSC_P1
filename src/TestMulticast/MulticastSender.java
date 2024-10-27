@@ -43,7 +43,6 @@ public class MulticastSender {
 
     } while( more >0 ) ;
     msg="fim!";
-    //ms.send( new DatagramPacket( msg.getBytes(), msg.getBytes().length, group, port ) ) ;
 	ms.sendSecure(new DatagramPacket( msg.getBytes(), msg.getBytes().length, group, port ));
     ms.close(); 
     }

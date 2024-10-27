@@ -31,7 +31,6 @@ class TFTPserverRRQ extends Thread {
 			port = request.getPort();
 			
 			//create file object in parent folder
-			//File srcFile = new File("../"+fileName); // alteração para a src
 			File srcFile = new File("../src/TFTP/TFTPServer/"+fileName);
 			/*System.out.println("procce checking");*/
 			//check file
@@ -53,16 +52,14 @@ class TFTPserverRRQ extends Thread {
 	}
 	//everything is fine, open new thread to transfer file
 	public void run() {
-		int bytesRead = TFTPpacket.maxTftpPakLen;
+		int bytesRead = TFTPpacket.maxTftpData+4;
 		// handle read request
 		if (req instanceof TFTPread) {
 			try {
-				for (int blkNum = 1; bytesRead == TFTPpacket.maxTftpPakLen; blkNum++) {
+				for (int blkNum = 1; bytesRead == TFTPpacket.maxTftpData +4; blkNum++) {
 					TFTPdata outPak = new TFTPdata(blkNum, source);
 					/*System.out.println("send block no. " + outPak.blockNumber()); */
 					bytesRead = outPak.getLength();
-
-					System.out.println(" bytes to read in server RRQ " + bytesRead);
 					/*System.out.println("bytes sent:  " + bytesRead);*/
 					outPak.send(host, port, sock);
 					/*System.out.println("current op code  " + outPak.get(0)); */

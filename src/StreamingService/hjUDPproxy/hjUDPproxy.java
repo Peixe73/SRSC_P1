@@ -45,8 +45,6 @@ if (args.length != 2)
 
         // If listen a remote unicast server try the remote config
         // uncomment the following line
-	
-	//DatagramSocket inSocket = new DatagramSocket(inSocketAddress); 
 
         //para unicast
         DSTPSocket inSocket = new DSTPSocket(inSocketAddress);
@@ -54,7 +52,6 @@ if (args.length != 2)
         //para multicast
 		/*
         String[] inAdrString = args[0].split(":");
-        System.out.println(" addr = " + inAdrString[0] + " port = " + inAdrString[1]);
         InetSocketAddress inAddr = new InetSocketAddress( inAdrString[0] ,Integer.parseInt(inAdrString[1]));
         DSTPMulticastSocket inSocket = new DSTPMulticastSocket(true, inAddr.getPort(), inAddr.getAddress());
         inSocket.joinGroup();
@@ -76,30 +73,19 @@ if (args.length != 2)
 	    // uncomment the following line
 
             //for unicast
-	    	inSocket.receiveSecure(inPacket);  // if remote is unicast //meu //meu
+	    	inSocket.receiveSecure(inPacket);  // if remote is unicast
 
             //for mulitcast
             //inSocket.receiveSecure(inPacket);
 
-            /* stor
-             DatagramPacket inPacket = new DatagramPacket(buffer, buffer.length); //meu
-
-	    inSocket.receive(inPacket);  // if remote is unicast //meu
-             */
-
 	    // If listen a remote multcast server
 	    // uncomment the following line
 
-            //ms.receive(inPacket);          // if remote is multicast
-
-	    // Just for debug... 
+            //.receive(inPacket);          // if remote is multicast
+		// Just for debug... 
             //countframes++;
             //System.out.println(":"+countframes);           // debug	    
             //System.out.print(":");           // debug
-
-                System.out.println(" inPacketlen = " + inPacket.getLength());
-                System.out.println(" buffer = " + buffer.length);
-
             for (SocketAddress outSocketAddress : outSocketAddressSet) 
 		{
                 outSocket.send(new DatagramPacket(buffer, 1316, outSocketAddress));
