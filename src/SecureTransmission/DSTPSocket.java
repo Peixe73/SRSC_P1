@@ -20,6 +20,8 @@ import javax.crypto.spec.*;
 import java.io.FileNotFoundException;
 import java.net.SocketAddress;
 import java.nio.ByteBuffer;
+import org.bouncycastle.jce.provider.BouncyCastleProvider;
+import java.security.Security;
 
 public class DSTPSocket extends DatagramSocket {
 	private Map<String, String> configMap;
@@ -44,6 +46,7 @@ public class DSTPSocket extends DatagramSocket {
 
 	private void constructor() throws Exception {
 		// System.out.println("start DSTP socket");
+		Security.addProvider(new BouncyCastleProvider());
 		this.configMap = getConfig();
 		String encKey = configMap.get("SYMMETRIC_KEY");
 		String encryptionAlgorithm = configMap.get("CONFIDENTIALITY");
@@ -65,7 +68,7 @@ public class DSTPSocket extends DatagramSocket {
 		}
 		// System.out.println("start specs");
 		this.encryptionKey = new SecretKeySpec(hexStringToByteArray(encKey), encryptionAlgorithm.split("/")[0]);
-		this.cipher = Cipher.getInstance(encryptionAlgorithm);
+		this.cipher = Cipher.getInstance(encryptionAlgorithm, "BC");
 		this.recvFrames = new HashMap<Integer, Boolean>();
 		// System.out.println("end dstp socket");
 	}
