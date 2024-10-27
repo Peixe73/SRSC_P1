@@ -16,14 +16,12 @@ import SecureTransmission.DSTPSocket;
 class hjStreamServer {
 
 	static public void main(String[] args) throws Exception {
-		if (args.length != 4) // era 3
+		if (args.length != 3)
 		{
-			System.out.println("Use: hjStramSrver <movie> <ip-multicast-address> <port> <Nbr-of-frames>");
-			System.out.println("Ex: hjStreamSrver  <movie> 224.2.2.2 9000 1");
-			System.out.println("use -1 to see the complete movie");
+			System.out.println("Use: hjStramSrver <movie> <ip-multicast-address> <port>");
+			System.out.println("Ex: hjStreamSrver  <movie> 224.2.2.2 9000 ");
 			System.out.println(" or: hjStreamSrver  <movie> <ip-unicast-address> <port>");
 			System.out.println("Ex: hjStreamSrver  <movie> 127.0.0.1 10000");
-
 			System.exit(-1);
 		}
 
@@ -56,8 +54,6 @@ class hjStreamServer {
 			long t = System.nanoTime();
 			Thread.sleep(Math.max(0, ((time - q0) - (t - t0)) / 1000000));
 			s.sendSecure(p);
-			if (count == Integer.parseInt(args[3]))
-				break;
 			//System.out.print( "." );
 		}
 

@@ -57,17 +57,10 @@ if (args.length != 2)
         inSocket.joinGroup();
 		*/
 
-	// If listen a remote multicast server using IP Multicasting
-        // addressing (remember IP Multicast Range) and port 
-	// uncomment the following two lines
-
-	//MulticastSocket ms = new MulticastSocket(9000);
-	//ms.joinGroup(InetAddress.getByName("224.2.2.2"));
-
 	int countframes=0;
         DatagramSocket outSocket = new DatagramSocket();
         while (true) {
-			byte[] buffer = new byte[5000]; //era 4096
+			byte[] buffer = new byte[5000];
             DatagramPacket inPacket = new DatagramPacket(buffer, buffer.length); //meu
 	    // If listen a remote unicast server
 	    // uncomment the following line
